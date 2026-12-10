@@ -4,20 +4,15 @@ const path = require('path');
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-// Servir todos los archivos estáticos (HTML, CSS, imágenes) desde la carpeta "public"
-app.use(express.static(path.join(__dirname, 'public')));
+// Servir todos los archivos estáticos desde la raíz (donde está este server.js)
+app.use(express.static(__dirname));
 
-// Ruta principal para mostrar pago.html
+// Cuando entren a la raíz ( / ), mostrar pago.html
 app.get('/', (req, res) => {
-    res.sendFile(path.join(__dirname, 'public', 'pago.html'));
-});
-
-// Si alguna ruta no se encuentra, redirigir al index (opcional)
-app.use((req, res) => {
-    res.status(404).sendFile(path.join(__dirname, 'public', 'pago.html'));
+    res.sendFile(path.join(__dirname, 'pago.html'));
 });
 
 // Iniciar el servidor
 app.listen(PORT, () => {
-    console.log(`Servidor de pagos escuchando en el puerto ${PORT}`);
+    console.log(`Servidor frontend escuchando en el puerto ${PORT}`);
 });
