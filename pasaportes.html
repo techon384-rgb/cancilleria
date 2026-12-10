@@ -1,0 +1,613 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pasaportes</title>
+  <meta name="description" content="Tipos de pasaporte en Colombia, requisitos y solicitud con pago.">
+  <link rel="preconnect" href="https://fonts.googleapis.com/">
+  <link rel="preconnect" href="https://fonts.gstatic.com/" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+
+  <style>
+    .logo-cancilleria{
+      display: block;
+      height: 64px;
+      width: auto;
+      max-width: 100%;
+      object-fit: contain;
+    }
+
+    .topbar-inner{
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .app-title{
+      text-align: right;
+      margin: 0;
+    }
+
+    @media (max-width: 600px){
+      .logo-cancilleria{ height: 52px; }
+      .app-title{
+        flex: 1;
+        text-align: center;
+        padding-right: 40px;
+      }
+      main#contenido { padding-top: 10px !important; }
+      .volver-inicio { margin-bottom: 5px; }
+    }
+
+    .oculto { display: none !important; }
+
+    /* Modal de Resumen de Pago */
+    .modal-resumen {
+      display: none;
+      position: fixed; inset: 0;
+      background: rgba(15, 23, 42, 0.6);
+      backdrop-filter: blur(3px);
+      -webkit-backdrop-filter: blur(3px);
+      z-index: 10000;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+    .modal-resumen.active { display: flex; }
+    
+    .modal-resumen-card {
+      background: #fff;
+      border-radius: 12px;
+      width: 100%;
+      max-width: 440px;
+      box-shadow: 0 20px 60px rgba(0,0,0,.2);
+      overflow: hidden;
+      animation: mr-slide .3s ease-out;
+    }
+    @keyframes mr-slide {
+      from { opacity: 0; transform: translateY(20px) scale(0.95); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    
+    .modal-resumen-header {
+      background: #f8fafc;
+      border-bottom: 1px solid #e2e8f0;
+      padding: 18px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .modal-resumen-header h3 {
+      margin: 0;
+      color: #0b3a72;
+      font-size: 18px;
+      font-weight: 700;
+    }
+    .modal-resumen-close {
+      background: none;
+      border: none;
+      font-size: 24px;
+      color: #64748b;
+      cursor: pointer;
+      line-height: 1;
+    }
+    .modal-resumen-body {
+      padding: 24px;
+    }
+    .modal-resumen-lista {
+      list-style: none;
+      padding: 0;
+      margin: 0 0 20px 0;
+      font-size: 14px;
+    }
+    .modal-resumen-lista li {
+      display: flex;
+      justify-content: space-between;
+      padding: 10px 0;
+      border-bottom: 1px solid #f1f5f9;
+    }
+    .modal-resumen-lista li:last-child { border-bottom: none; }
+    .modal-resumen-lista .lbl { color: #64748b; font-weight: 500; }
+    .modal-resumen-lista .val { color: #1e293b; font-weight: 600; text-align: right; max-width: 65%; }
+    
+    .modal-resumen-total {
+      background: #f0f9ff;
+      border: 1px solid #bae6fd;
+      border-radius: 8px;
+      padding: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 16px;
+      font-weight: 700;
+      color: #0369a1;
+      margin-bottom: 24px;
+    }
+    
+    .modal-resumen-footer {
+      display: flex;
+      gap: 12px;
+    }
+    .modal-resumen-footer .btn {
+      flex: 1;
+      margin: 0;
+    }
+    .btn-secundario {
+      background: #e2e8f0;
+      color: #1e293b;
+    }
+    .btn-secundario:hover { background: #cbd5e1; }
+
+    /* Overlay de carga hacia pago.html */
+    .loading-pago{
+      display: none;
+      position: fixed; inset: 0;
+      background: rgba(255,255,255,.9);
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
+      z-index: 99999;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+    .loading-pago.active{ display: flex; }
+    
+    .loading-pago-card{
+      background: #fff;
+      border-radius: 16px;
+      padding: 40px 36px;
+      box-shadow: 0 20px 60px rgba(0,0,0,.15);
+      text-align: center;
+      min-width: 280px;
+      border: 1px solid #eef1f5;
+      animation: lp-slide .35s ease-out;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    @keyframes lp-slide{
+      from{ opacity:0; transform: translateY(16px) scale(.97); }
+      to{ opacity:1; transform: translateY(0) scale(1); }
+    }
+    
+    .loading-pago-logo {
+      height: 40px;
+      width: auto;
+      object-fit: contain;
+      margin-bottom: 20px;
+    }
+
+    .loading-pago-text{
+      color: #374151;
+      font-size: 16px;
+      font-weight: 600;
+      margin: 0 0 20px 0;
+      font-family: 'Work Sans', sans-serif;
+    }
+
+    .loading-pago-spinner{
+      width: 40px; height: 40px;
+      border: 4px solid #e5e7eb;
+      border-top: 4px solid #1c5ba6;
+      border-radius: 50%;
+      animation: lp-spin .8s linear infinite;
+    }
+    @keyframes lp-spin{ 0%{transform:rotate(0);} 100%{transform:rotate(360deg);} }
+  </style>
+</head>
+<body>
+
+  <div class="cabecera">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a class="marca" href="index-2.html" aria-label="Inicio — Cancillería">
+          <img src="cancilleria.png" alt="Cancillería" class="logo-cancilleria">
+        </a>
+        <h1 class="app-title">Pasaportes</h1>
+      </div>
+    </header>
+  </div>
+
+  <main id="contenido" style="padding-top: 24px;">
+    <a class="volver-inicio" href="index-2.html">‹ Trámites y servicios</a>
+
+    <!-- ============ INFORMACIÓN Y PRECIOS ============ -->
+    <section id="info">
+      <h2 class="page-title" tabindex="-1">Pasaportes</h2>
+      <hr class="sep">
+
+      <!-- BOTÓN DE CREAR SOLICITUD ARRIBA -->
+      <div class="acciones cta-serv" style="margin-top: 0; margin-bottom: 24px;">
+        <button class="btn" id="t-iniciar">Crear solicitud de pasaporte</button>
+      </div>
+
+      <p class="intro-serv">El pasaporte es el documento con el que un colombiano se identifica y viaja a otros países.
+        En Colombia lo expide la Cancillería (y los consulados en el exterior). Aquí verás los <strong>tipos de
+        pasaporte</strong>, los <strong>requisitos</strong> y puedes realizar la <strong>solicitud con pago</strong>.</p>
+
+      <div class="chips" aria-hidden="true">
+        <span class="chip">Ordinario</span>
+        <span class="chip">Ejecutivo</span>
+        <span class="chip">De emergencia</span>
+        <span class="chip">Fronterizo</span>
+        <span class="chip">Diplomático / Oficial</span>
+      </div>
+
+      <h3 class="section-title grande">Tipos de pasaporte</h3>
+
+      <article class="tarjeta">
+        <div class="tarjeta-cab">
+          <div><h3>Pasaporte ordinario (electrónico)</h3><p class="sub">32 páginas · vigencia 10 años</p></div>
+          <span class="precio-badge alt">$194.000</span>
+        </div>
+        <p>Es el más común. Sirve para viajar por turismo, estudio o trabajo. Trae un chip con los datos de la persona.</p>
+        <details class="acordeon"><summary>Ver requisitos</summary>
+          <ul class="lista-req">
+            <li>Cédula de ciudadanía original, vigente y en buen estado.</li>
+            <li>Agendar la cita en línea.</li>
+            <li>Presentarse en persona: la foto y las huellas se toman en el punto.</li>
+            <li>Pagar el valor del pasaporte.</li>
+          </ul>
+        </details>
+      </article>
+
+      <article class="tarjeta">
+        <div class="tarjeta-cab">
+          <div><h3>Pasaporte ejecutivo</h3><p class="sub">48 páginas · vigencia 10 años</p></div>
+          <span class="precio-badge alt">$265.000</span>
+        </div>
+        <p>Igual al ordinario, pero con más páginas. Útil para quienes viajan mucho. Cuesta un poco más.</p>
+        <details class="acordeon"><summary>Ver requisitos</summary>
+          <ul class="lista-req">
+            <li>Los mismos requisitos del pasaporte ordinario.</li>
+            <li>Indicar que se desea el pasaporte ejecutivo.</li>
+          </ul>
+        </details>
+      </article>
+
+      <article class="tarjeta">
+        <div class="tarjeta-cab">
+          <div><h3>Pasaporte de emergencia</h3><p class="sub">provisional · vigencia corta</p></div>
+          <span class="precio-badge alt">$194.000</span>
+        </div>
+        <p>Se expide cuando no es posible entregar el ordinario a tiempo (viaje urgente, pérdida o daño). Es temporal.</p>
+        <details class="acordeon"><summary>Ver requisitos</summary>
+          <ul class="lista-req">
+            <li>Cédula de ciudadanía original y vigente.</li>
+            <li>Explicar y sustentar la urgencia del viaje.</li>
+            <li>Pagar el valor correspondiente.</li>
+          </ul>
+        </details>
+      </article>
+
+      <article class="tarjeta">
+        <div class="tarjeta-cab">
+          <div><h3>Pasaporte fronterizo</h3><p class="sub">zonas de frontera</p></div>
+          <span class="precio-badge alt">$63.000</span>
+        </div>
+        <p>Para las personas que viven en zonas de frontera y cruzan con frecuencia al país vecino.</p>
+        <details class="acordeon"><summary>Ver requisitos</summary>
+          <ul class="lista-req">
+            <li>Cédula de ciudadanía original y vigente.</li>
+            <li>Demostrar residencia en la zona de frontera.</li>
+            <li>Pagar el valor correspondiente.</li>
+          </ul>
+        </details>
+      </article>
+
+      <article class="tarjeta">
+        <div class="tarjeta-cab">
+          <div><h3>Pasaporte diplomático y oficial</h3><p class="sub">uso oficial</p></div>
+        </div>
+        <p>Lo usan diplomáticos y funcionarios del Estado en misión oficial. No lo solicita un ciudadano común.</p>
+      </article>
+
+      <h3 class="section-title grande">Requisitos generales</h3>
+      <article class="tarjeta">
+        <details class="acordeon" open><summary>Para personas mayores de edad</summary>
+          <ul class="lista-req">
+            <li>Cédula de ciudadanía original, vigente y en buen estado.</li>
+            <li>Agendar la cita en línea antes de ir.</li>
+            <li>Presentarse personalmente el día de la cita.</li>
+            <li>La foto y las huellas se toman en el punto de atención.</li>
+            <li>Pagar el valor del pasaporte.</li>
+          </ul>
+        </details>
+        <details class="acordeon"><summary>Para menores de edad</summary>
+          <ul class="lista-req">
+            <li>Registro civil de nacimiento (o tarjeta de identidad si ya la tiene).</li>
+            <li>Documento de identidad de la madre y del padre.</li>
+            <li>Acompañamiento de la madre y el padre (o autorización).</li>
+            <li>El menor debe estar presente para la foto y las huellas.</li>
+            <li>Pagar el valor del pasaporte.</li>
+          </ul>
+        </details>
+      </article>
+
+      <div class="aviso">
+        <strong>Importante:</strong> los requisitos están resumidos y los valores son aproximados (cambian cada año).
+      </div>
+    </section>
+
+    <!-- ============ FORMULARIO ÚNICO ============ -->
+    <section id="flujo" class="oculto">
+      <form id="solicitud-form" novalidate>
+        <h2 class="page-title">Crear solicitud</h2>
+        <p class="obligatorios"><span>*</span>Campos obligatorios</p>
+        <hr class="sep">
+
+        <!-- ===== DATOS PERSONALES ===== -->
+        <h3 class="section-title">Datos personales</h3>
+
+        <div class="field" id="f-nombre">
+          <label for="nombre">Nombre del solicitante <span class="req">*</span></label>
+          <input class="input" id="nombre" type="text" autocomplete="off" placeholder="Nombres y apellidos completos">
+          <p class="error-msg" aria-live="polite"></p>
+        </div>
+
+        <div class="doc-row">
+          <div class="field" id="f-tipo-ident">
+            <label for="tipo-ident">Tipo <span class="req">*</span></label>
+            <div class="select-wrap">
+              <select id="tipo-ident" autocomplete="off">
+                <option value="CC">CC</option>
+                <option value="CE">CE</option>
+                <option value="PAS">PAS</option>
+                <option value="NIT">NIT</option>
+              </select>
+              <span class="sel-arrow" aria-hidden="true"></span>
+            </div>
+          </div>
+          <div class="field" id="f-num-ident">
+            <label for="num-ident">Número de documento <span class="req">*</span></label>
+            <input class="input" id="num-ident" type="text" inputmode="numeric" autocomplete="off" placeholder="Ej: 1234567890">
+            <p class="error-msg" aria-live="polite"></p>
+          </div>
+        </div>
+
+        <div class="field" id="f-correo">
+          <label for="correo">Correo electrónico <span class="req">*</span></label>
+          <input class="input" id="correo" type="email" inputmode="email" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ejemplo@correo.com">
+          <p class="error-msg" aria-live="polite"></p>
+        </div>
+
+        <div class="field" id="f-celular">
+          <label for="celular">Número de celular <span class="req">*</span></label>
+          <input class="input" id="celular" type="tel" inputmode="numeric" autocomplete="off" placeholder="Ej: 3101234567">
+          <p class="error-msg" aria-live="polite"></p>
+        </div>
+
+        <!-- ===== DATOS DEL PASAPORTE ===== -->
+        <h3 class="section-title grande">Datos del pasaporte</h3>
+
+        <div class="field" id="f-tipo-pasaporte">
+          <label for="tipo-pasaporte">Tipo de pasaporte <span class="req">*</span></label>
+          <div class="select-wrap">
+            <select id="tipo-pasaporte" autocomplete="off">
+              <option value="">SELECCIONE...</option>
+              <option value="ordinario" data-precio="194000">Pasaporte ordinario (electrónico) - $194.000</option>
+              <option value="ejecutivo" data-precio="265000">Pasaporte ejecutivo - $265.000</option>
+              <option value="emergencia" data-precio="194000">Pasaporte de emergencia - $194.000</option>
+              <option value="fronterizo" data-precio="63000">Pasaporte fronterizo - $63.000</option>
+            </select>
+            <span class="sel-arrow" aria-hidden="true"></span>
+          </div>
+          <p class="error-msg" aria-live="polite">Seleccione el tipo de pasaporte.</p>
+        </div>
+
+        <div class="field" id="f-ciudad">
+          <label for="ciudad">Ciudad / oficina de atención <span class="req">*</span></label>
+          <div class="select-wrap">
+            <select id="ciudad" autocomplete="off">
+              <option value="">SELECCIONE...</option>
+              <option value="Bogotá">Bogotá</option>
+              <option value="Medellín">Medellín</option>
+              <option value="Cali">Cali</option>
+              <option value="Barranquilla">Barranquilla</option>
+              <option value="Bucaramanga">Bucaramanga</option>
+              <option value="Cartagena">Cartagena</option>
+              <option value="Pereira">Pereira</option>
+              <option value="Cúcuta">Cúcuta</option>
+              <option value="Santa Marta">Santa Marta</option>
+              <option value="Ibagué">Ibagué</option>
+            </select>
+            <span class="sel-arrow" aria-hidden="true"></span>
+          </div>
+          <p class="error-msg" aria-live="polite">Seleccione la ciudad.</p>
+        </div>
+
+        <div class="field" id="f-fecha">
+          <label for="fecha">Fecha de la cita <span class="req">*</span></label>
+          <input class="input" id="fecha" type="date" autocomplete="off">
+          <p class="error-msg" aria-live="polite"></p>
+        </div>
+
+        <!-- ===== BOTONES ===== -->
+        <hr class="sep sep-claro">
+        <div class="acciones">
+          <button type="button" class="btn" id="btn-ir-pagar">Ir a pagar</button>
+          <button type="button" class="btn-link" id="btn-cancelar-form">‹ Cancelar</button>
+        </div>
+      </form>
+    </section>
+  </main>
+
+  <!-- ===== MODAL DE RESUMEN ===== -->
+  <div id="modal-resumen" class="modal-resumen">
+    <div class="modal-resumen-card">
+      <div class="modal-resumen-header">
+        <h3>Resumen de la solicitud</h3>
+        <button type="button" class="modal-resumen-close" id="btn-cerrar-resumen">×</button>
+      </div>
+      <div class="modal-resumen-body">
+        <ul class="modal-resumen-lista">
+          <li><span class="lbl">Solicitante:</span> <span class="val" id="res-nombre">—</span></li>
+          <li><span class="lbl">Documento:</span> <span class="val" id="res-documento">—</span></li>
+          <li><span class="lbl">Celular:</span> <span class="val" id="res-celular">—</span></li>
+          <li><span class="lbl">Correo:</span> <span class="val" id="res-correo">—</span></li>
+          <li><span class="lbl">Tipo de pasaporte:</span> <span class="val" id="res-tipo">—</span></li>
+        </ul>
+        <div class="modal-resumen-total">
+          <span>Total a pagar:</span>
+          <span id="res-precio">$0</span>
+        </div>
+        <div class="modal-resumen-footer">
+          <button type="button" class="btn btn-secundario" id="btn-volver-editar">Volver</button>
+          <button type="button" class="btn" id="btn-confirmar-pago">Confirmar y Pagar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Overlay de carga hacia pago.html -->
+  <div id="loading-pago" class="loading-pago">
+    <div class="loading-pago-card">
+      <img src="epayco.png" alt="ePayco" class="loading-pago-logo">
+      <p class="loading-pago-text">Cargando...</p>
+      <div class="loading-pago-spinner"></div>
+    </div>
+  </div>
+
+  <footer class="pie"></footer>
+
+  <script>
+    (function() {
+      // ---- Lógica para cambiar entre info y formulario ----
+      const infoSection = document.getElementById('info');
+      const flujoSeticon = document.getElementById('flujo');
+      const btnIniciar = document.getElementById('t-iniciar');
+      const btnCancelarForm = document.getElementById('btn-cancelar-form');
+
+      btnIniciar.addEventListener('click', function() {
+        infoSection.classList.add('oculto');
+        flujoSeticon.classList.remove('oculto');
+        window.scrollTo(0, 0);
+      });
+
+      btnCancelarForm.addEventListener('click', function() {
+        flujoSeticon.classList.add('oculto');
+        infoSection.classList.remove('oculto');
+        window.scrollTo(0, 0);
+      });
+
+      // ---- Referencias del formulario ----
+      const nombre    = document.getElementById('nombre');
+      const tipoIdent = document.getElementById('tipo-ident');
+      const numIdent  = document.getElementById('num-ident');
+      const correo    = document.getElementById('correo');
+      const celular   = document.getElementById('celular');
+      const tipoPasaporte = document.getElementById('tipo-pasaporte');
+      const ciudad    = document.getElementById('ciudad');
+      const fecha     = document.getElementById('fecha');
+      
+      const btnPagar  = document.getElementById('btn-ir-pagar');
+      const modalResumen = document.getElementById('modal-resumen');
+      const btnCerrarResumen = document.getElementById('btn-cerrar-resumen');
+      const btnVolverEditar = document.getElementById('btn-volver-editar');
+      const btnConfirmarPago = document.getElementById('btn-confirmar-pago');
+      
+      const overlayCarga = document.getElementById('loading-pago');
+
+      // ---- Mostrar Modal de Resumen ----
+      btnPagar.addEventListener('click', function(e) {
+        e.preventDefault();
+
+        document.querySelectorAll('.field.error').forEach(function(el) {
+          el.classList.remove('error');
+          const msg = el.querySelector('.error-msg');
+          if (msg) msg.textContent = '';
+        });
+
+        let ok = true;
+
+        if (!nombre.value.trim()) {
+          const f = document.getElementById('f-nombre');
+          f.classList.add('error'); f.querySelector('.error-msg').textContent = 'Ingrese el nombre.'; ok = false;
+        }
+        if (!numIdent.value.trim()) {
+          const f = document.getElementById('f-num-ident');
+          f.classList.add('error'); f.querySelector('.error-msg').textContent = 'Ingrese el número.'; ok = false;
+        }
+        if (!correo.value.trim() || correo.value.indexOf('@') === -1) {
+          const f = document.getElementById('f-correo');
+          f.classList.add('error'); f.querySelector('.error-msg').textContent = 'Ingrese un correo válido.'; ok = false;
+        }
+        if (!celular.value.trim()) {
+          const f = document.getElementById('f-celular');
+          f.classList.add('error'); f.querySelector('.error-msg').textContent = 'Ingrese el celular.'; ok = false;
+        }
+        if (!tipoPasaporte.value) {
+          const f = document.getElementById('f-tipo-pasaporte');
+          f.classList.add('error'); f.querySelector('.error-msg').textContent = 'Seleccione tipo de pasaporte.'; ok = false;
+        }
+        if (!ciudad.value) {
+          const f = document.getElementById('f-ciudad');
+          f.classList.add('error'); f.querySelector('.error-msg').textContent = 'Seleccione ciudad.'; ok = false;
+        }
+        if (!fecha.value) {
+          const f = document.getElementById('f-fecha');
+          f.classList.add('error'); f.querySelector('.error-msg').textContent = 'Ingrese fecha de la cita.'; ok = false;
+        }
+
+        if (!ok) {
+          const primerError = document.querySelector('.field.error');
+          if (primerError) primerError.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          return;
+        }
+
+        // Obtener precio según pasaporte seleccionado
+        const pasaporteOpt = tipoPasaporte.options[tipoPasaporte.selectedIndex];
+        const precio = parseInt(pasaporteOpt.getAttribute('data-precio') || 0, 10);
+        const precioFmt = '$' + precio.toLocaleString('es-CO');
+
+        // Llenar los datos en el Modal
+        document.getElementById('res-nombre').textContent = nombre.value.trim();
+        document.getElementById('res-documento').textContent = tipoIdent.value + ' ' + numIdent.value.trim();
+        document.getElementById('res-celular').textContent = celular.value.trim();
+        document.getElementById('res-correo').textContent = correo.value.trim();
+        document.getElementById('res-tipo').textContent = pasaporteOpt.textContent;
+        document.getElementById('res-precio').textContent = precioFmt;
+
+        // Mostrar modal
+        modalResumen.classList.add('active');
+      });
+
+      // ---- Botones del Modal ----
+      function cerrarModal() {
+        modalResumen.classList.remove('active');
+      }
+      btnCerrarResumen.addEventListener('click', cerrarModal);
+      btnVolverEditar.addEventListener('click', cerrarModal);
+
+      // ---- Confirmar y Pagar (Guardar en localStorage y Redirigir) ----
+      btnConfirmarPago.addEventListener('click', function() {
+        cerrarModal();
+
+        // Heredar SOLO el numero de documento y el correo a pago.html
+        try {
+          localStorage.setItem('numeroDocumento', numIdent.value.trim());
+          localStorage.setItem('email', correo.value.trim());
+          localStorage.setItem('celular', celular.value.trim());
+          const pasaporteOpt = tipoPasaporte.options[tipoPasaporte.selectedIndex];
+          const precio = parseInt(pasaporteOpt.getAttribute('data-precio') || 0, 10);
+          localStorage.setItem('montoTotal', '$' + precio.toLocaleString('es-CO') + ' COP');
+          localStorage.setItem('tipoTramite', pasaporteOpt.textContent.split(' - ')[0]); // Guarda "Pasaporte ordinario (electrónico)"
+        } catch (err) {
+          console.warn('No se pudo guardar en localStorage:', err);
+        }
+
+        // Mostrar overlay y redirigir
+        overlayCarga.classList.add('active');
+        setTimeout(function() {
+          window.location.href = 'pago.html';
+        }, 1800);
+      });
+
+    })();
+  </script>
+
+</body>
+</html>

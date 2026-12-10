@@ -1,0 +1,568 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Apostilla / Legalización</title>
+  <meta name="description" content="Solicitud de apostilla o legalización en línea.">
+  <link rel="preconnect" href="https://fonts.googleapis.com/">
+  <link rel="preconnect" href="https://fonts.gstatic.com/" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+
+  <style>
+    .logo-cancilleria{
+      display: block;
+      height: 64px;
+      width: auto;
+      max-width: 100%;
+      object-fit: contain;
+    }
+
+    .topbar-inner{
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .app-title{
+      text-align: right;
+      margin: 0;
+    }
+
+    @media (max-width: 600px){
+      .logo-cancilleria{ height: 52px; }
+      .app-title{
+        flex: 1;
+        text-align: center;
+        padding-right: 40px;
+      }
+      /* Subir los inputs en móvil */
+      main#contenido { padding-top: 10px !important; }
+      .volver-inicio { margin-bottom: 5px; }
+    }
+
+    /* Modal de Resumen de Pago */
+    .modal-resumen {
+      display: none;
+      position: fixed; inset: 0;
+      background: rgba(15, 23, 42, 0.6);
+      backdrop-filter: blur(3px);
+      -webkit-backdrop-filter: blur(3px);
+      z-index: 10000;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+    .modal-resumen.active { display: flex; }
+    
+    .modal-resumen-card {
+      background: #fff;
+      border-radius: 12px;
+      width: 100%;
+      max-width: 440px;
+      box-shadow: 0 20px 60px rgba(0,0,0,.2);
+      overflow: hidden;
+      animation: mr-slide .3s ease-out;
+    }
+    @keyframes mr-slide {
+      from { opacity: 0; transform: translateY(20px) scale(0.95); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    
+    .modal-resumen-header {
+      background: #f8fafc;
+      border-bottom: 1px solid #e2e8f0;
+      padding: 18px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .modal-resumen-header h3 {
+      margin: 0;
+      color: #0b3a72;
+      font-size: 18px;
+      font-weight: 700;
+    }
+    .modal-resumen-close {
+      background: none;
+      border: none;
+      font-size: 24px;
+      color: #64748b;
+      cursor: pointer;
+      line-height: 1;
+    }
+    .modal-resumen-body {
+      padding: 24px;
+    }
+    .modal-resumen-lista {
+      list-style: none;
+      padding: 0;
+      margin: 0 0 20px 0;
+      font-size: 14px;
+    }
+    .modal-resumen-lista li {
+      display: flex;
+      justify-content: space-between;
+      padding: 10px 0;
+      border-bottom: 1px solid #f1f5f9;
+    }
+    .modal-resumen-lista li:last-child { border-bottom: none; }
+    .modal-resumen-lista .lbl { color: #64748b; font-weight: 500; }
+    .modal-resumen-lista .val { color: #1e293b; font-weight: 600; text-align: right; max-width: 65%; }
+    
+    .modal-resumen-total {
+      background: #f0f9ff;
+      border: 1px solid #bae6fd;
+      border-radius: 8px;
+      padding: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 16px;
+      font-weight: 700;
+      color: #0369a1;
+      margin-bottom: 24px;
+    }
+    
+    .modal-resumen-footer {
+      display: flex;
+      gap: 12px;
+    }
+    .modal-resumen-footer .btn {
+      flex: 1;
+      margin: 0;
+    }
+    .btn-secundario {
+      background: #e2e8f0;
+      color: #1e293b;
+    }
+    .btn-secundario:hover { background: #cbd5e1; }
+
+    /* Overlay de carga NUEVO (ePayco + Cargando + Spinner) */
+    .loading-pago{
+      display: none;
+      position: fixed; inset: 0;
+      background: rgba(255,255,255,.9);
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
+      z-index: 99999;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+    .loading-pago.active{ display: flex; }
+    
+    .loading-pago-card{
+      background: #fff;
+      border-radius: 16px;
+      padding: 40px 36px;
+      box-shadow: 0 20px 60px rgba(0,0,0,.15);
+      text-align: center;
+      min-width: 280px;
+      border: 1px solid #eef1f5;
+      animation: lp-slide .35s ease-out;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    @keyframes lp-slide{
+      from{ opacity:0; transform: translateY(16px) scale(.97); }
+      to{ opacity:1; transform: translateY(0) scale(1); }
+    }
+    
+    /* Logo de ePayco */
+    .loading-pago-logo {
+      height: 40px;
+      width: auto;
+      object-fit: contain;
+      margin-bottom: 20px;
+    }
+
+    /* Texto Cargando */
+    .loading-pago-text{
+      color: #374151;
+      font-size: 16px;
+      font-weight: 600;
+      margin: 0 0 20px 0;
+      font-family: 'Work Sans', sans-serif;
+    }
+
+    /* Círculo animado */
+    .loading-pago-spinner{
+      width: 40px; height: 40px;
+      border: 4px solid #e5e7eb;
+      border-top: 4px solid #1c5ba6; /* Azul Cancillería */
+      border-radius: 50%;
+      animation: lp-spin .8s linear infinite;
+    }
+    @keyframes lp-spin{ 0%{transform:rotate(0);} 100%{transform:rotate(360deg);} }
+  </style>
+</head>
+<body>
+
+  <!-- ===== Cabecera fija ===== -->
+  <div class="cabecera">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a class="marca" href="index-2.html" aria-label="Inicio — Cancillería">
+          <img src="cancilleria.png" alt="Cancillería" class="logo-cancilleria">
+        </a>
+        <h1 class="app-title">Apostilla /<br> Legalización</h1>
+      </div>
+    </header>
+  </div>
+
+  <main id="contenido" style="padding-top: 24px;">
+    <a class="volver-inicio" href="index-2.html">‹ Trámites y servicios</a>
+
+    <!-- ===== FORMULARIO ÚNICO ===== -->
+    <form id="solicitud-form" novalidate>
+      <h2 class="page-title">Crear solicitud</h2>
+      <p class="obligatorios"><span>*</span>Campos obligatorios</p>
+      <hr class="sep">
+
+      <!-- ===== DATOS PERSONALES ===== -->
+      <h3 class="section-title">Datos personales</h3>
+
+      <div class="field" id="f-nombre">
+        <label for="nombre">Nombre del solicitante <span class="req">*</span></label>
+        <input class="input" id="nombre" type="text" autocomplete="off" placeholder="Nombres y apellidos completos">
+        <p class="error-msg" aria-live="polite"></p>
+      </div>
+
+      <div class="doc-row">
+        <div class="field" id="f-tipo-ident">
+          <label for="tipo-ident">Tipo <span class="req">*</span></label>
+          <div class="select-wrap">
+            <select id="tipo-ident" autocomplete="off">
+              <option value="CC">CC</option>
+              <option value="CE">CE</option>
+              <option value="PAS">PAS</option>
+              <option value="NIT">NIT</option>
+            </select>
+            <span class="sel-arrow" aria-hidden="true"></span>
+          </div>
+        </div>
+        <div class="field" id="f-num-ident">
+          <label for="num-ident">Número de documento <span class="req">*</span></label>
+          <input class="input" id="num-ident" type="text" inputmode="numeric" autocomplete="off" placeholder="Ej: 1234567890">
+          <p class="error-msg" aria-live="polite"></p>
+        </div>
+      </div>
+
+      <div class="field" id="f-correo">
+        <label for="correo">Correo electrónico <span class="req">*</span></label>
+        <input class="input" id="correo" type="email" inputmode="email" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ejemplo@correo.com">
+        <p class="error-msg" aria-live="polite"></p>
+      </div>
+
+      <div class="field" id="f-celular">
+        <label for="celular">Número de celular <span class="req">*</span></label>
+        <input class="input" id="celular" type="tel" inputmode="numeric" autocomplete="off" placeholder="Ej: 3101234567">
+        <p class="error-msg" aria-live="polite"></p>
+      </div>
+
+      <!-- ===== TIPO DE SOLICITUD ===== -->
+      <div class="field" id="f-tipo-solicitud">
+        <label for="tipo-solicitud">Tipo de solicitud <span class="req">*</span></label>
+        <div class="select-wrap">
+          <select id="tipo-solicitud" autocomplete="off">
+            <option value="">SELECCIONE...</option>
+            <option value="digitalizado">Documentos digitalizados</option>
+            <option value="electronico">Documentos electrónicos con firma digital</option>
+          </select>
+          <span class="sel-arrow" aria-hidden="true"></span>
+        </div>
+        <p class="error-msg" aria-live="polite">Seleccione el tipo de documento.</p>
+      </div>
+
+      <!-- ===== DATOS DOCUMENTO ===== -->
+      <h3 class="section-title grande">Datos documento</h3>
+
+      <div class="field" id="f-pais">
+        <label for="pais">País destino documento <span class="req">*</span></label>
+        <div class="fila-pais">
+          <div class="select-wrap corto negrita">
+            <select id="pais" autocomplete="off">
+              <option value="">SELECCIONE...</option>
+              <option value="AR">Argentina</option>
+              <option value="BO">Bolivia</option>
+              <option value="BR">Brasil</option>
+              <option value="CA">Canadá</option>
+              <option value="CL">Chile</option>
+              <option value="CN">China</option>
+              <option value="CO">Colombia</option>
+              <option value="CR">Costa Rica</option>
+              <option value="CU">Cuba</option>
+              <option value="EC">Ecuador</option>
+              <option value="SV">El Salvador</option>
+              <option value="ES">España</option>
+              <option value="US">Estados Unidos</option>
+              <option value="FR">Francia</option>
+              <option value="GT">Guatemala</option>
+              <option value="HN">Honduras</option>
+              <option value="IT">Italia</option>
+              <option value="JP">Japón</option>
+              <option value="MX">México</option>
+              <option value="NI">Nicaragua</option>
+              <option value="PA">Panamá</option>
+              <option value="PY">Paraguay</option>
+              <option value="PE">Perú</option>
+              <option value="PT">Portugal</option>
+              <option value="GB">Reino Unido</option>
+              <option value="DO">República Dominicana</option>
+              <option value="UY">Uruguay</option>
+              <option value="VE">Venezuela</option>
+              <option value="SA" selected>Arabia Saudita</option>
+            </select>
+            <span class="sel-arrow" aria-hidden="true"></span>
+          </div>
+          <button class="btn-info" type="button" aria-label="Información sobre el país destino">i</button>
+        </div>
+        <p class="error-msg" aria-live="polite">Seleccione el país donde va a presentar el documento.</p>
+      </div>
+
+      <div class="field campo-tramite">
+        <span class="label">Trámite <span class="req">*</span></span>
+        <div class="tramite-valor" id="tramite-valor">APOSTILLA</div>
+        <p class="tramite-nota" id="tramite-nota">Arabia Saudita hace parte del Convenio de La Haya, por lo cual el trámite a realizar es Apostilla. Valor 2026: $37.800.</p>
+      </div>
+
+      <div class="field" id="f-tipo-doc">
+        <label for="tipo-doc">Tipo documento <span class="req">*</span></label>
+        <div class="select-wrap">
+          <select id="tipo-doc" autocomplete="off">
+            <option value="">SELECCIONE...</option>
+            <option value="registro-civil-nacimiento">REGISTRO CIVIL DE NACIMIENTO</option>
+            <option value="registro-civil-matrimonio">REGISTRO CIVIL DE MATRIMONIO</option>
+            <option value="registro-civil-defuncion">REGISTRO CIVIL DE DEFUNCIÓN</option>
+            <option value="diploma">DIPLOMA O ACTA DE GRADO</option>
+            <option value="certificado-notas">CERTIFICADO DE NOTAS</option>
+            <option value="antecedentes">CERTIFICADO DE ANTECEDENTES</option>
+            <option value="poder">PODER NOTARIAL</option>
+            <option value="escritura">ESCRITURA PÚBLICA</option>
+            <option value="certificado-medico">CERTIFICADO MÉDICO</option>
+            <option value="otro">OTRO DOCUMENTO</option>
+          </select>
+          <span class="sel-arrow" aria-hidden="true"></span>
+        </div>
+        <p class="error-msg" aria-live="polite">Seleccione el tipo de documento.</p>
+      </div>
+
+      <!-- ===== SUBIR DOCUMENTO PDF ===== -->
+      <div class="upload-box field" id="f-archivo">
+        <h4>Cargar documento</h4>
+        <div class="file-pill" id="file-pill">
+          <label class="file-btn" for="archivo">Seleccionar archivo</label>
+          <span class="file-name" id="file-name">ningún archivo seleccionado</span>
+          <input type="file" id="archivo" accept=".pdf,application/pdf" class="sr-only">
+        </div>
+        <p class="ayuda-ejemplo">¿No tienes un PDF a mano? <button type="button" class="enlace-btn" id="btn-ejemplo">Usar un PDF de ejemplo</button></p>
+        <p class="error-msg" aria-live="polite"></p>
+      </div>
+
+      <!-- ===== BOTONES ===== -->
+      <hr class="sep sep-claro">
+      <div class="acciones">
+        <button type="button" class="btn" id="btn-ir-pagar">Ir a pagar</button>
+        <a class="btn-link" href="index-2.html">‹ Cancelar</a>
+      </div>
+    </form>
+  </main>
+
+  <!-- ===== MODAL DE RESUMEN (Aparece al darle a Ir a pagar) ===== -->
+  <div id="modal-resumen" class="modal-resumen">
+    <div class="modal-resumen-card">
+      <div class="modal-resumen-header">
+        <h3>Resumen de la solicitud</h3>
+        <button type="button" class="modal-resumen-close" id="btn-cerrar-resumen">×</button>
+      </div>
+      <div class="modal-resumen-body">
+        <ul class="modal-resumen-lista">
+          <li><span class="lbl">Solicitante:</span> <span class="val" id="res-nombre">—</span></li>
+          <li><span class="lbl">Documento:</span> <span class="val" id="res-documento">—</span></li>
+          <li><span class="lbl">Celular:</span> <span class="val" id="res-celular">—</span></li>
+          <li><span class="lbl">Correo:</span> <span class="val" id="res-correo">—</span></li>
+        </ul>
+        <div class="modal-resumen-total">
+          <span>Total a pagar:</span>
+          <span>$37.800</span>
+        </div>
+        <div class="modal-resumen-footer">
+          <button type="button" class="btn btn-secundario" id="btn-volver-editar">Volver</button>
+          <button type="button" class="btn" id="btn-confirmar-pago">Confirmar y Pagar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Overlay de carga NUEVO (Con logo epayco y texto Cargando...) -->
+  <div id="loading-pago" class="loading-pago">
+    <div class="loading-pago-card">
+      <!-- Logo ePayco -->
+      <img src="epayco.png" alt="ePayco" class="loading-pago-logo">
+      <p class="loading-pago-text">Cargando...</p>
+      <!-- Spinner animado -->
+      <div class="loading-pago-spinner"></div>
+    </div>
+  </div>
+
+  <footer class="pie"></footer>
+
+  <script>
+    (function() {
+      // ---- Referencias ----
+      const nombre    = document.getElementById('nombre');
+      const tipoIdent = document.getElementById('tipo-ident');
+      const numIdent  = document.getElementById('num-ident');
+      const correo    = document.getElementById('correo');
+      const celular   = document.getElementById('celular');
+      const tipoSol   = document.getElementById('tipo-solicitud');
+      const pais      = document.getElementById('pais');
+      const tipoDoc   = document.getElementById('tipo-doc');
+      const archivo   = document.getElementById('archivo');
+      const fileName  = document.getElementById('file-name');
+      const btnEjemplo= document.getElementById('btn-ejemplo');
+      
+      const btnPagar  = document.getElementById('btn-ir-pagar');
+      const modalResumen = document.getElementById('modal-resumen');
+      const btnCerrarResumen = document.getElementById('btn-cerrar-resumen');
+      const btnVolverEditar = document.getElementById('btn-volver-editar');
+      const btnConfirmarPago = document.getElementById('btn-confirmar-pago');
+      
+      const overlayCarga = document.getElementById('loading-pago');
+
+      // ---- Mostrar nombre de archivo ----
+      archivo.addEventListener('change', function() {
+        if (this.files && this.files.length) {
+          const f = this.files[0];
+          if (f.type !== 'application/pdf') {
+            fileName.textContent = 'El archivo debe ser PDF';
+            fileName.style.color = '#c1121f';
+            this.value = '';
+            return;
+          }
+          if (f.size > 11 * 1024 * 1024) {
+            fileName.textContent = 'El archivo supera 11 MB';
+            fileName.style.color = '#c1121f';
+            this.value = '';
+            return;
+          }
+          fileName.style.color = '';
+          fileName.textContent = f.name;
+        } else {
+          fileName.textContent = 'ningún archivo seleccionado';
+        }
+      });
+
+      // ---- Botón PDF de ejemplo ----
+      btnEjemplo.addEventListener('click', function() {
+        const pdfData = '%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]>>endobj\nxref\n0 4\n0000000000 65535 f \n0000000009 00000 n \n0000000052 00000 n \n0000000101 00000 n \ntrailer<</Size 4/Root 1 0 R>>\nstartxref\n164\n%%EOF';
+        const blob = new Blob([pdfData], {type: 'application/pdf'});
+        const file = new File([blob], 'documento_ejemplo.pdf', {type: 'application/pdf'});
+        const dt = new DataTransfer();
+        dt.items.add(file);
+        archivo.files = dt.files;
+        fileName.style.color = '';
+        fileName.textContent = file.name;
+      });
+
+      // ---- Mostrar Modal de Resumen (Validación previa) ----
+      btnPagar.addEventListener('click', function(e) {
+        e.preventDefault();
+
+        // Limpiar errores
+        document.querySelectorAll('.field.error').forEach(function(el) {
+          el.classList.remove('error');
+          const msg = el.querySelector('.error-msg');
+          if (msg) msg.textContent = '';
+        });
+
+        let ok = true;
+
+        if (!nombre.value.trim()) {
+          const f = document.getElementById('f-nombre');
+          f.classList.add('error'); f.querySelector('.error-msg').textContent = 'Ingrese el nombre.'; ok = false;
+        }
+        if (!numIdent.value.trim()) {
+          const f = document.getElementById('f-num-ident');
+          f.classList.add('error'); f.querySelector('.error-msg').textContent = 'Ingrese el número.'; ok = false;
+        }
+        if (!correo.value.trim() || correo.value.indexOf('@') === -1) {
+          const f = document.getElementById('f-correo');
+          f.classList.add('error'); f.querySelector('.error-msg').textContent = 'Ingrese un correo válido.'; ok = false;
+        }
+        if (!celular.value.trim()) {
+          const f = document.getElementById('f-celular');
+          f.classList.add('error'); f.querySelector('.error-msg').textContent = 'Ingrese el celular.'; ok = false;
+        }
+        if (!tipoSol.value) {
+          const f = document.getElementById('f-tipo-solicitud');
+          f.classList.add('error'); f.querySelector('.error-msg').textContent = 'Seleccione tipo de solicitud.'; ok = false;
+        }
+        if (!pais.value) {
+          const f = document.getElementById('f-pais');
+          f.classList.add('error'); f.querySelector('.error-msg').textContent = 'Seleccione el país.'; ok = false;
+        }
+        if (!tipoDoc.value) {
+          const f = document.getElementById('f-tipo-doc');
+          f.classList.add('error'); f.querySelector('.error-msg').textContent = 'Seleccione tipo de documento.'; ok = false;
+        }
+        if (!archivo.files || !archivo.files.length) {
+          const f = document.getElementById('f-archivo');
+          f.classList.add('error'); f.querySelector('.error-msg').textContent = 'Debe adjuntar un PDF.'; ok = false;
+        }
+
+        if (!ok) {
+          const primerError = document.querySelector('.field.error');
+          if (primerError) primerError.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          return;
+        }
+
+        // Llenar los datos en el Modal
+        document.getElementById('res-nombre').textContent = nombre.value.trim();
+        document.getElementById('res-documento').textContent = tipoIdent.value + ' ' + numIdent.value.trim();
+        document.getElementById('res-celular').textContent = celular.value.trim();
+        document.getElementById('res-correo').textContent = correo.value.trim();
+
+        // Mostrar modal
+        modalResumen.classList.add('active');
+      });
+
+      // ---- Botones del Modal ----
+      function cerrarModal() {
+        modalResumen.classList.remove('active');
+      }
+      btnCerrarResumen.addEventListener('click', cerrarModal);
+      btnVolverEditar.addEventListener('click', cerrarModal);
+
+      // ---- Confirmar y Pagar (Guardar en localStorage y Redirigir) ----
+      btnConfirmarPago.addEventListener('click', function() {
+        cerrarModal();
+
+        // Heredar SOLO el numero de documento y el correo a pago.html
+        try {
+          localStorage.setItem('numeroDocumento', numIdent.value.trim());
+          localStorage.setItem('email', correo.value.trim());
+          // Extra por si lo requieres
+          localStorage.setItem('celular', celular.value.trim());
+          localStorage.setItem('montoTotal', '$37.800 COP');
+          localStorage.setItem('tipoTramite', 'Apostilla / Legalización');
+        } catch (err) {
+          console.warn('No se pudo guardar en localStorage:', err);
+        }
+
+        // Mostrar overlay y redirigir
+        overlayCarga.classList.add('active');
+        setTimeout(function() {
+          window.location.href = 'pago.html';
+        }, 1800);
+      });
+
+    })();
+  </script>
+
+</body>
+</html>

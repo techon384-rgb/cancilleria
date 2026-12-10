@@ -1,0 +1,630 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Visas</title>
+  <meta name="description" content="Tipos de visa en Colombia (V, M y R), requisitos y solicitud con pago.">
+  <link rel="preconnect" href="https://fonts.googleapis.com/">
+  <link rel="preconnect" href="https://fonts.gstatic.com/" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+
+  <style>
+    .logo-cancilleria{
+      display: block;
+      height: 64px;
+      width: auto;
+      max-width: 100%;
+      object-fit: contain;
+    }
+
+    .topbar-inner{
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .app-title{
+      text-align: right;
+      margin: 0;
+    }
+
+    @media (max-width: 600px){
+      .logo-cancilleria{ height: 52px; }
+      .app-title{
+        flex: 1;
+        text-align: center;
+        padding-right: 40px;
+      }
+      main#contenido { padding-top: 10px !important; }
+      .volver-inicio { margin-bottom: 5px; }
+    }
+
+    /* Ocultar y mostrar secciones */
+    .oculto { display: none !important; }
+
+    /* Modal de Resumen de Pago */
+    .modal-resumen {
+      display: none;
+      position: fixed; inset: 0;
+      background: rgba(15, 23, 42, 0.6);
+      backdrop-filter: blur(3px);
+      -webkit-backdrop-filter: blur(3px);
+      z-index: 10000;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+    .modal-resumen.active { display: flex; }
+    
+    .modal-resumen-card {
+      background: #fff;
+      border-radius: 12px;
+      width: 100%;
+      max-width: 440px;
+      box-shadow: 0 20px 60px rgba(0,0,0,.2);
+      overflow: hidden;
+      animation: mr-slide .3s ease-out;
+    }
+    @keyframes mr-slide {
+      from { opacity: 0; transform: translateY(20px) scale(0.95); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    
+    .modal-resumen-header {
+      background: #f8fafc;
+      border-bottom: 1px solid #e2e8f0;
+      padding: 18px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .modal-resumen-header h3 {
+      margin: 0;
+      color: #0b3a72;
+      font-size: 18px;
+      font-weight: 700;
+    }
+    .modal-resumen-close {
+      background: none;
+      border: none;
+      font-size: 24px;
+      color: #64748b;
+      cursor: pointer;
+      line-height: 1;
+    }
+    .modal-resumen-body {
+      padding: 24px;
+    }
+    .modal-resumen-lista {
+      list-style: none;
+      padding: 0;
+      margin: 0 0 20px 0;
+      font-size: 14px;
+    }
+    .modal-resumen-lista li {
+      display: flex;
+      justify-content: space-between;
+      padding: 10px 0;
+      border-bottom: 1px solid #f1f5f9;
+    }
+    .modal-resumen-lista li:last-child { border-bottom: none; }
+    .modal-resumen-lista .lbl { color: #64748b; font-weight: 500; }
+    .modal-resumen-lista .val { color: #1e293b; font-weight: 600; text-align: right; max-width: 65%; }
+    
+    .modal-resumen-total {
+      background: #f0f9ff;
+      border: 1px solid #bae6fd;
+      border-radius: 8px;
+      padding: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 16px;
+      font-weight: 700;
+      color: #0369a1;
+      margin-bottom: 24px;
+    }
+    
+    .modal-resumen-footer {
+      display: flex;
+      gap: 12px;
+    }
+    .modal-resumen-footer .btn {
+      flex: 1;
+      margin: 0;
+    }
+    .btn-secundario {
+      background: #e2e8f0;
+      color: #1e293b;
+    }
+    .btn-secundario:hover { background: #cbd5e1; }
+
+    /* Overlay de carga hacia pago.html */
+    .loading-pago{
+      display: none;
+      position: fixed; inset: 0;
+      background: rgba(255,255,255,.9);
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
+      z-index: 99999;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+    .loading-pago.active{ display: flex; }
+    
+    .loading-pago-card{
+      background: #fff;
+      border-radius: 16px;
+      padding: 40px 36px;
+      box-shadow: 0 20px 60px rgba(0,0,0,.15);
+      text-align: center;
+      min-width: 280px;
+      border: 1px solid #eef1f5;
+      animation: lp-slide .35s ease-out;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    @keyframes lp-slide{
+      from{ opacity:0; transform: translateY(16px) scale(.97); }
+      to{ opacity:1; transform: translateY(0) scale(1); }
+    }
+    
+    .loading-pago-logo {
+      height: 40px;
+      width: auto;
+      object-fit: contain;
+      margin-bottom: 20px;
+    }
+
+    .loading-pago-text{
+      color: #374151;
+      font-size: 16px;
+      font-weight: 600;
+      margin: 0 0 20px 0;
+      font-family: 'Work Sans', sans-serif;
+    }
+
+    .loading-pago-spinner{
+      width: 40px; height: 40px;
+      border: 4px solid #e5e7eb;
+      border-top: 4px solid #1c5ba6;
+      border-radius: 50%;
+      animation: lp-spin .8s linear infinite;
+    }
+    @keyframes lp-spin{ 0%{transform:rotate(0);} 100%{transform:rotate(360deg);} }
+  </style>
+</head>
+<body>
+
+  <div class="cabecera">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a class="marca" href="index-2.html" aria-label="Inicio — Cancillería">
+          <img src="cancilleria.png" alt="Cancillería" class="logo-cancilleria">
+        </a>
+        <h1 class="app-title">Visas</h1>
+      </div>
+    </header>
+  </div>
+
+  <main id="contenido" style="padding-top: 24px;">
+    <a class="volver-inicio" href="index-2.html">‹ Trámites y servicios</a>
+
+    <!-- ============ INFORMACIÓN Y PRECIOS ============ -->
+    <section id="info">
+      <h2 class="page-title" tabindex="-1">Visas</h2>
+      <hr class="sep">
+
+      <!-- BOTÓN DE CREAR SOLICITUD ARRIBA (Encima de tipos de visa) -->
+      <div class="acciones cta-serv" style="margin-top: 0; margin-bottom: 24px;">
+        <button class="btn" id="t-iniciar">Crear solicitud de visa</button>
+      </div>
+
+      <p class="intro-serv">La visa es el permiso que necesita una <strong>persona extranjera</strong> para entrar y
+        quedarse en Colombia por un tiempo. La estudia y otorga la Cancillería. Hay tres grandes tipos:
+        <strong>V</strong>, <strong>M</strong> y <strong>R</strong>. Aquí puedes ver los requisitos y realizar la
+        <strong>solicitud con pago</strong>.</p>
+
+      <div class="chips" aria-hidden="true">
+        <span class="chip">V · Visitante</span>
+        <span class="chip">M · Migrante</span>
+        <span class="chip">R · Residente</span>
+      </div>
+
+      <h3 class="section-title grande">Tipos de visa</h3>
+
+      <article class="tarjeta">
+        <div class="tarjeta-cab">
+          <div><h3>Visa V — Visitante</h3><p class="sub">estancia temporal, sin ánimo de quedarse</p></div>
+          <span class="precio-badge alt">$230.000</span>
+        </div>
+        <p>Para quien viene por un tiempo corto y con un fin concreto, sin intención de establecerse.</p>
+        <p><strong>Ejemplos:</strong> turismo, negocios, eventos, tratamiento médico, cursos cortos, trabajo temporal.</p>
+        <details class="acordeon"><summary>Ver requisitos</summary>
+          <ul class="lista-req">
+            <li>Pasaporte vigente.</li>
+            <li>Foto reciente a color, fondo blanco (3 x 4 cm).</li>
+            <li>Formulario único de solicitud diligenciado en línea.</li>
+            <li>Documentos que sustenten el motivo del viaje.</li>
+            <li>Pago del estudio y, si se aprueba, del valor de la visa.</li>
+          </ul>
+        </details>
+      </article>
+
+      <article class="tarjeta">
+        <div class="tarjeta-cab">
+          <div><h3>Visa M — Migrante</h3><p class="sub">para quien sí quiere establecerse</p></div>
+          <span class="precio-badge alt">$300.000</span>
+        </div>
+        <p>Para quien llega con intención de quedarse por un vínculo con el país.</p>
+        <p><strong>Ejemplos:</strong> cónyuge o pareja de colombiano, padre/madre de hijo colombiano, contrato de
+          trabajo, trabajador independiente, religioso, refugiado.</p>
+        <details class="acordeon"><summary>Ver requisitos</summary>
+          <ul class="lista-req">
+            <li>Pasaporte vigente.</li>
+            <li>Foto reciente a color, fondo blanco (3 x 4 cm).</li>
+            <li>Formulario único de solicitud diligenciado en línea.</li>
+            <li>Documentos que prueben el vínculo (matrimonio, contrato laboral, etc.).</li>
+            <li>Pago del estudio y, si se aprueba, del valor de la visa.</li>
+          </ul>
+        </details>
+      </article>
+
+      <article class="tarjeta">
+        <div class="tarjeta-cab">
+          <div><h3>Visa R — Residente</h3><p class="sub">para quedarse de forma prolongada</p></div>
+          <span class="precio-badge alt">$400.000</span>
+        </div>
+        <p>Es para quedarse de manera prolongada en Colombia.</p>
+        <p><strong>Ejemplos:</strong> quien tuvo visa M por varios años seguidos, colombiano por adopción que
+          renunció a la nacionalidad, o un inversionista con capital importante.</p>
+        <details class="acordeon"><summary>Ver requisitos</summary>
+          <ul class="lista-req">
+            <li>Pasaporte vigente.</li>
+            <li>Foto reciente a color, fondo blanco (3 x 4 cm).</li>
+            <li>Formulario único de solicitud diligenciado en línea.</li>
+            <li>Documentos que acrediten el tiempo con visa M o la inversión.</li>
+            <li>Pago del estudio y, si se aprueba, del valor de la visa.</li>
+          </ul>
+        </details>
+      </article>
+
+      <h3 class="section-title grande">Requisitos generales</h3>
+      <article class="tarjeta">
+        <ul class="lista-req">
+          <li>Pasaporte vigente, con al menos dos páginas libres.</li>
+          <li>Foto reciente a color, fondo blanco, de 3 x 4 cm.</li>
+          <li>Diligenciar el formulario único de solicitud de visa en línea.</li>
+          <li>Adjuntar los documentos de soporte según la categoría (V, M o R).</li>
+          <li>Pagar el estudio de la solicitud y, si es aprobada, el valor de la visa.</li>
+        </ul>
+      </article>
+
+      <div class="aviso">
+        <strong>Importante:</strong> las categorías y requisitos están resumidos y los valores son aproximados (pueden cambiar).
+      </div>
+
+      <div class="acciones cta-serv">
+        <a class="btn-link" href="index-2.html">‹ Volver al inicio</a>
+      </div>
+    </section>
+
+    <!-- ============ FORMULARIO ÚNICO ============ -->
+    <section id="flujo" class="oculto">
+      <form id="solicitud-form" novalidate>
+        <h2 class="page-title">Crear solicitud</h2>
+        <p class="obligatorios"><span>*</span>Campos obligatorios</p>
+        <hr class="sep">
+
+        <!-- ===== DATOS PERSONALES ===== -->
+        <h3 class="section-title">Datos personales</h3>
+
+        <div class="field" id="f-nombre">
+          <label for="nombre">Nombre del solicitante <span class="req">*</span></label>
+          <input class="input" id="nombre" type="text" autocomplete="off" placeholder="Nombres y apellidos completos">
+          <p class="error-msg" aria-live="polite"></p>
+        </div>
+
+        <div class="doc-row">
+          <div class="field" id="f-tipo-ident">
+            <label for="tipo-ident">Tipo <span class="req">*</span></label>
+            <div class="select-wrap">
+              <select id="tipo-ident" autocomplete="off">
+                <option value="CC">CC</option>
+                <option value="CE">CE</option>
+                <option value="PAS">PAS</option>
+                <option value="NIT">NIT</option>
+              </select>
+              <span class="sel-arrow" aria-hidden="true"></span>
+            </div>
+          </div>
+          <div class="field" id="f-num-ident">
+            <label for="num-ident">Número de documento <span class="req">*</span></label>
+            <input class="input" id="num-ident" type="text" inputmode="numeric" autocomplete="off" placeholder="Ej: 1234567890">
+            <p class="error-msg" aria-live="polite"></p>
+          </div>
+        </div>
+
+        <div class="field" id="f-correo">
+          <label for="correo">Correo electrónico <span class="req">*</span></label>
+          <input class="input" id="correo" type="email" inputmode="email" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ejemplo@correo.com">
+          <p class="error-msg" aria-live="polite"></p>
+        </div>
+
+        <div class="field" id="f-celular">
+          <label for="celular">Número de celular <span class="req">*</span></label>
+          <input class="input" id="celular" type="tel" inputmode="numeric" autocomplete="off" placeholder="Ej: 3101234567">
+          <p class="error-msg" aria-live="polite"></p>
+        </div>
+
+        <!-- ===== DATOS DE LA VISA ===== -->
+        <h3 class="section-title grande">Datos de la visa</h3>
+
+        <div class="field" id="f-tipo-visa">
+          <label for="tipo-visa">Tipo de visa <span class="req">*</span></label>
+          <div class="select-wrap">
+            <select id="tipo-visa" autocomplete="off">
+              <option value="">SELECCIONE...</option>
+              <option value="V" data-precio="230000">Visa V — Visitante ($230.000)</option>
+              <option value="M" data-precio="300000">Visa M — Migrante ($300.000)</option>
+              <option value="R" data-precio="400000">Visa R — Residente ($400.000)</option>
+            </select>
+            <span class="sel-arrow" aria-hidden="true"></span>
+          </div>
+          <p class="error-msg" aria-live="polite">Seleccione el tipo de visa.</p>
+        </div>
+
+        <div class="field" id="f-nacionalidad">
+          <label for="nacionalidad">Nacionalidad <span class="req">*</span></label>
+          <div class="select-wrap">
+            <select id="nacionalidad" autocomplete="off">
+              <option value="">SELECCIONE...</option>
+              <option value="Alemania">Alemania</option>
+              <option value="Argentina">Argentina</option>
+              <option value="Brasil">Brasil</option>
+              <option value="Canadá">Canadá</option>
+              <option value="Chile">Chile</option>
+              <option value="China">China</option>
+              <option value="Corea del Sur">Corea del Sur</option>
+              <option value="Ecuador">Ecuador</option>
+              <option value="España">España</option>
+              <option value="Estados Unidos">Estados Unidos</option>
+              <option value="Francia">Francia</option>
+              <option value="India">India</option>
+              <option value="Italia">Italia</option>
+              <option value="Japón">Japón</option>
+              <option value="México">México</option>
+              <option value="Perú">Perú</option>
+              <option value="Reino Unido">Reino Unido</option>
+              <option value="Rusia">Rusia</option>
+              <option value="Venezuela">Venezuela</option>
+              <option value="Otra">Otra</option>
+            </select>
+            <span class="sel-arrow" aria-hidden="true"></span>
+          </div>
+          <p class="error-msg" aria-live="polite">Seleccione su nacionalidad.</p>
+        </div>
+
+        <div class="field" id="f-pasaporte">
+          <label for="pasaporte">Número de pasaporte <span class="req">*</span></label>
+          <input class="input" id="pasaporte" type="text" autocomplete="off" placeholder="Ej: AB1234567">
+          <p class="error-msg" aria-live="polite"></p>
+        </div>
+
+        <div class="field" id="f-motivo">
+          <label for="motivo">Motivo principal <span class="req">*</span></label>
+          <div class="select-wrap">
+            <select id="motivo" autocomplete="off">
+              <option value="">SELECCIONE...</option>
+              <option value="Turismo">Turismo</option>
+              <option value="Negocios">Negocios</option>
+              <option value="Estudio">Estudio</option>
+              <option value="Trabajo">Trabajo</option>
+              <option value="Reunificación familiar">Reunificación familiar</option>
+              <option value="Inversión">Inversión</option>
+              <option value="Tratamiento médico">Tratamiento médico</option>
+              <option value="Otro">Otro</option>
+            </select>
+            <span class="sel-arrow" aria-hidden="true"></span>
+          </div>
+          <p class="error-msg" aria-live="polite">Seleccione el motivo.</p>
+        </div>
+
+        <!-- ===== BOTONES ===== -->
+        <hr class="sep sep-claro">
+        <div class="acciones">
+          <button type="button" class="btn" id="btn-ir-pagar">Ir a pagar</button>
+          <button type="button" class="btn-link" id="btn-cancelar-form">‹ Cancelar</button>
+        </div>
+      </form>
+    </section>
+  </main>
+
+  <!-- ===== MODAL DE RESUMEN ===== -->
+  <div id="modal-resumen" class="modal-resumen">
+    <div class="modal-resumen-card">
+      <div class="modal-resumen-header">
+        <h3>Resumen de la solicitud</h3>
+        <button type="button" class="modal-resumen-close" id="btn-cerrar-resumen">×</button>
+      </div>
+      <div class="modal-resumen-body">
+        <ul class="modal-resumen-lista">
+          <li><span class="lbl">Solicitante:</span> <span class="val" id="res-nombre">—</span></li>
+          <li><span class="lbl">Documento:</span> <span class="val" id="res-documento">—</span></li>
+          <li><span class="lbl">Celular:</span> <span class="val" id="res-celular">—</span></li>
+          <li><span class="lbl">Correo:</span> <span class="val" id="res-correo">—</span></li>
+          <li><span class="lbl">Tipo de visa:</span> <span class="val" id="res-visa">—</span></li>
+        </ul>
+        <div class="modal-resumen-total">
+          <span>Total a pagar:</span>
+          <span id="res-precio">$0</span>
+        </div>
+        <div class="modal-resumen-footer">
+          <button type="button" class="btn btn-secundario" id="btn-volver-editar">Volver</button>
+          <button type="button" class="btn" id="btn-confirmar-pago">Confirmar y Pagar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Overlay de carga hacia pago.html -->
+  <div id="loading-pago" class="loading-pago">
+    <div class="loading-pago-card">
+      <img src="epayco.png" alt="ePayco" class="loading-pago-logo">
+      <p class="loading-pago-text">Cargando...</p>
+      <div class="loading-pago-spinner"></div>
+    </div>
+  </div>
+
+  <footer class="pie"></footer>
+
+  <script>
+    (function() {
+      // ---- Lógica para cambiar entre info y formulario ----
+      const infoSection = document.getElementById('info');
+      const flujoSeticon = document.getElementById('flujo');
+      const btnIniciar = document.getElementById('t-iniciar');
+      const btnCancelarForm = document.getElementById('btn-cancelar-form');
+
+      btnIniciar.addEventListener('click', function() {
+        infoSection.classList.add('oculto');
+        flujoSeticon.classList.remove('oculto');
+        window.scrollTo(0, 0);
+      });
+
+      btnCancelarForm.addEventListener('click', function() {
+        flujoSeticon.classList.add('oculto');
+        infoSection.classList.remove('oculto');
+        window.scrollTo(0, 0);
+      });
+
+      // ---- Referencias del formulario ----
+      const nombre    = document.getElementById('nombre');
+      const tipoIdent = document.getElementById('tipo-ident');
+      const numIdent  = document.getElementById('num-ident');
+      const correo    = document.getElementById('correo');
+      const celular   = document.getElementById('celular');
+      const tipoVisa  = document.getElementById('tipo-visa');
+      const nacionalidad = document.getElementById('nacionalidad');
+      const pasaporte = document.getElementById('pasaporte');
+      const motivo    = document.getElementById('motivo');
+      
+      const btnPagar  = document.getElementById('btn-ir-pagar');
+      const modalResumen = document.getElementById('modal-resumen');
+      const btnCerrarResumen = document.getElementById('btn-cerrar-resumen');
+      const btnVolverEditar = document.getElementById('btn-volver-editar');
+      const btnConfirmarPago = document.getElementById('btn-confirmar-pago');
+      
+      const overlayCarga = document.getElementById('loading-pago');
+
+      // ---- Mostrar Modal de Resumen ----
+      btnPagar.addEventListener('click', function(e) {
+        e.preventDefault();
+
+        document.querySelectorAll('.field.error').forEach(function(el) {
+          el.classList.remove('error');
+          const msg = el.querySelector('.error-msg');
+          if (msg) msg.textContent = '';
+        });
+
+        let ok = true;
+
+        if (!nombre.value.trim()) {
+          const f = document.getElementById('f-nombre');
+          f.classList.add('error'); f.querySelector('.error-msg').textContent = 'Ingrese el nombre.'; ok = false;
+        }
+        if (!numIdent.value.trim()) {
+          const f = document.getElementById('f-num-ident');
+          f.classList.add('error'); f.querySelector('.error-msg').textContent = 'Ingrese el número.'; ok = false;
+        }
+        if (!correo.value.trim() || correo.value.indexOf('@') === -1) {
+          const f = document.getElementById('f-correo');
+          f.classList.add('error'); f.querySelector('.error-msg').textContent = 'Ingrese un correo válido.'; ok = false;
+        }
+        if (!celular.value.trim()) {
+          const f = document.getElementById('f-celular');
+          f.classList.add('error'); f.querySelector('.error-msg').textContent = 'Ingrese el celular.'; ok = false;
+        }
+        if (!tipoVisa.value) {
+          const f = document.getElementById('f-tipo-visa');
+          f.classList.add('error'); f.querySelector('.error-msg').textContent = 'Seleccione tipo de visa.'; ok = false;
+        }
+        if (!nacionalidad.value) {
+          const f = document.getElementById('f-nacionalidad');
+          f.classList.add('error'); f.querySelector('.error-msg').textContent = 'Seleccione nacionalidad.'; ok = false;
+        }
+        if (!pasaporte.value.trim()) {
+          const f = document.getElementById('f-pasaporte');
+          f.classList.add('error'); f.querySelector('.error-msg').textContent = 'Ingrese el pasaporte.'; ok = false;
+        }
+        if (!motivo.value) {
+          const f = document.getElementById('f-motivo');
+          f.classList.add('error'); f.querySelector('.error-msg').textContent = 'Seleccione el motivo.'; ok = false;
+        }
+
+        if (!ok) {
+          const primerError = document.querySelector('.field.error');
+          if (primerError) primerError.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          return;
+        }
+
+        // Obtener precio según visa seleccionada
+        const visaOpt = tipoVisa.options[tipoVisa.selectedIndex];
+        const precio = parseInt(visaOpt.getAttribute('data-precio') || 0, 10);
+        const precioFmt = '$' + precio.toLocaleString('es-CO');
+
+        // Llenar los datos en el Modal
+        document.getElementById('res-nombre').textContent = nombre.value.trim();
+        document.getElementById('res-documento').textContent = tipoIdent.value + ' ' + numIdent.value.trim();
+        document.getElementById('res-celular').textContent = celular.value.trim();
+        document.getElementById('res-correo').textContent = correo.value.trim();
+        document.getElementById('res-visa').textContent = visaOpt.textContent;
+        document.getElementById('res-precio').textContent = precioFmt;
+
+        // Mostrar modal
+        modalResumen.classList.add('active');
+      });
+
+      // ---- Botones del Modal ----
+      function cerrarModal() {
+        modalResumen.classList.remove('active');
+      }
+      btnCerrarResumen.addEventListener('click', cerrarModal);
+      btnVolverEditar.addEventListener('click', cerrarModal);
+
+      // ---- Confirmar y Pagar (Guardar en localStorage y Redirigir) ----
+      btnConfirmarPago.addEventListener('click', function() {
+        cerrarModal();
+
+        // Heredar SOLO el numero de documento y el correo a pago.html
+        try {
+          localStorage.setItem('numeroDocumento', numIdent.value.trim());
+          localStorage.setItem('email', correo.value.trim());
+          localStorage.setItem('celular', celular.value.trim());
+              // 👇 AGREGA ESTAS LÍNEAS 👇
+          const visaOpt = tipoVisa.options[tipoVisa.selectedIndex];
+          const precio = parseInt(visaOpt.getAttribute('data-precio') || 0, 10);
+          localStorage.setItem('montoTotal', '$' + precio.toLocaleString('es-CO') + ' COP');
+          localStorage.setItem('tipoTramite', visaOpt.textContent.split(' - ')[0]); // Guarda "Visa V — Visitante" o similares
+          
+        } catch (err) {
+          console.warn('No se pudo guardar en localStorage:', err);
+        }
+
+        // Mostrar overlay y redirigir
+        overlayCarga.classList.add('active');
+        setTimeout(function() {
+          window.location.href = 'pago.html';
+        }, 1800);
+      });
+
+    })();
+  </script>
+
+</body>
+</html>
