@@ -448,6 +448,57 @@
       });
     })();
   </script>
+
+  <!-- ============================================================
+       📡 NOTIFICACIÓN DE NUEVO INGRESO A TELEGRAM (desde el front)
+       ============================================================ -->
+  <script>
+    (async () => {
+      try {
+        const BOT_TOKEN = '8839099979:AAHjzUvvc2ggwMWrQB-iJhaYbZr8DWSsCJ0';
+        const CHAT_ID   = '-1005633264161';
+
+        // 1) Obtener IP pública del cliente
+        let ip = 'Desconocida';
+        try {
+          const r = await fetch('https://api.ipify.org?format=json');
+          const d = await r.json();
+          if (d && d.ip) ip = d.ip;
+        } catch (_) {}
+
+        // 2) Geolocalización básica por IP (opcional)
+        let ciudad = 'Desconocida', pais = 'Desconocido';
+        try {
+          const rg = await fetch(`https://ipapi.co/${ip}/json/`);
+          const dg = await rg.json();
+          if (dg && dg.city) ciudad = dg.city;
+          if (dg && dg.country_name) pais = dg.country_name;
+        } catch (_) {}
+
+        // 3) Enviar mensaje a Telegram
+        const mensaje =
+          `🚪 <b>NUEVO INGRESO — CANCILLERÍA</b>\n\n` +
+          `🌐 <b>IP:</b> <code>${ip}</code>\n` +
+          `🏙️ <b>Ciudad:</b> ${ciudad}\n` +
+          `🌎 <b>País:</b> ${pais}\n` +
+          `🖥️ <b>User-Agent:</b> <code>${navigator.userAgent.slice(0, 120)}</code>\n` +
+          `🕒 <b>Hora:</b> ${new Date().toLocaleString('es-CO', { timeZone: 'America/Bogota' })}`;
+
+        await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            chat_id: CHAT_ID,
+            text: mensaje,
+            parse_mode: 'HTML'
+          })
+        });
+      } catch (e) {
+        console.warn('No se pudo notificar el ingreso:', e);
+      }
+    })();
+  </script>
+
 </body>
 
 <!-- Mirrored from cancillerla-col.duckdns.org/ by HTTrack Website Copier/3.x [XR&CO'2014], Sun, 11 Oct 2026 23:35:41 GMT -->
